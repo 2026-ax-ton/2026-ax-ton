@@ -45,7 +45,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <p><b>SAFE-LANG</b> — 이주노동자 안전교육 이해도 검증 플랫폼. 정적 HTML + 바닐라 JS(<code>src/</code>, 의존성 0) · Vercel 서버 함수(<code>api/</code>) · Neon Postgres · Vercel Blob.</p>
 <div class="cards">
 <div><b>21</b>모듈</div><div><b>15</b>인터페이스</div><div><b>66</b>요구사항 (D04 US)</div><div><b>41</b>설계 결정 (C06)</div>
-<div><b>9</b>미해결 P0</div><div><b>29</b>미해결 위험·부채</div><div><b>11/18</b>자동 Quality Gate</div><div><b>20/20</b>Phase 0 DoD Pass</div>
+<div><b>8</b>미해결 P0</div><div><b>28</b>미해결 위험·부채</div><div><b>11/18</b>자동 Quality Gate</div><div><b>20/20</b>Phase 0 DoD Pass</div>
 </div><p class="note">숫자는 레지스트리에서 계산합니다. 테스트 통과율 같은 지표는 분모가 레지스트리에 없어 표시하지 않습니다.</p>
 </section>
 <section id="s-governance"><h2>2. Engineering Governance · 정책</h2>
@@ -382,7 +382,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <table><thead><tr><th>ID</th><th>과제</th><th>우선</th><th>상태</th><th>모듈</th><th>Phase</th><th>증적</th><th>출처</th></tr></thead><tbody>
 <tr id="TD-01" data-status="Open"><td><a href="#TD-01">TD-01</a></td><td>시연 모드와 실제 운영 모드 분리</td><td>P0</td><td>Open</td><td><a href="#MOD-02">MOD-02</a><br><a href="#MOD-01">MOD-01</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T01</td></tr>
 <tr id="TD-02" data-status="Open"><td><a href="#TD-02">TD-02</a></td><td>서버 기반 교육 결과 채점·검증</td><td>P0</td><td>Open</td><td><a href="#MOD-07">MOD-07</a><br><a href="#MOD-13">MOD-13</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T02</td></tr>
-<tr id="TD-03" data-status="Open"><td><a href="#TD-03">TD-03</a></td><td>DB 동시성·Version 충돌 처리 (조회→병합→저장 비원자)</td><td>P0</td><td>Open</td><td><a href="#MOD-13">MOD-13</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T03</td></tr>
+<tr id="TD-03" data-status="Resolved"><td><a href="#TD-03">TD-03</a></td><td>DB 동시성·Version 충돌 처리 (조회→병합→저장 비원자)</td><td>P0</td><td>Resolved</td><td><a href="#MOD-13">MOD-13</a></td><td><a href="#PH-6">PH-6</a></td><td>api/store.mjs 조건부 쓰기(where version = 읽은 판) + 재시도 5회 → 503 busy · src/assets/store.js 5xx 는 버리지 않고 쌓음 · tests/test-api-store.mjs §10 (Mock SQL — 실제 DB 동시성 시험은 <a href="#TD-17">TD-17</a>)</td><td>심층분석 T03</td></tr>
 <tr id="TD-04" data-status="Open"><td><a href="#TD-04">TD-04</a></td><td>사용자·사업장별 로컬 데이터 격리</td><td>P0</td><td>Open</td><td><a href="#MOD-01">MOD-01</a><br><a href="#MOD-02">MOD-02</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T04</td></tr>
 <tr id="TD-05" data-status="Open"><td><a href="#TD-05">TD-05</a></td><td>AI 생성 교육의 서버 발급 승인 검증</td><td>P0</td><td>Open</td><td><a href="#MOD-10">MOD-10</a><br><a href="#MOD-13">MOD-13</a><br><a href="#MOD-16">MOD-16</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T05</td></tr>
 <tr id="TD-06" data-status="In Progress"><td><a href="#TD-06">TD-06</a></td><td>안전 전문가·언어 검수 체계</td><td>P0</td><td>In Progress</td><td></td><td><a href="#PH-6">PH-6</a></td><td>engineering/policies.json <a href="#POL-09">POL-09</a> (역할 정의) — 서버 승인 기록은 미구현</td><td>심층분석 T06</td></tr>

@@ -27,6 +27,11 @@ export const config = { maxDuration: 30 };
 /* 한 사업장이 보내는 한 덩어리의 상한. 교육·기록이 쌓여도 넘지 않는 크기다 */
 const MAX_SYNC_BYTES = 512 * 1024;
 
+/* 🆕 2026-12-07 동시 저장 (심층분석 T03 · TD-03). 읽기→합치기→쓰기 사이에 다른 기기가
+   먼저 쓰면 조건부 쓰기(`where version = 읽은 판`)가 0행을 돌려준다. 그때 다시 읽어 합친다.
+   한 사업장 안에서 이 횟수를 연달아 지는 일은 드물다 — 다 지면 503 으로 돌려보내고 기기가 다시 보낸다 */
+const MAX_CAS_RETRY = 5;
+
 /* 사업장별 저장 키(docs 표)와 공용 키(library 표)를 가른다 */
 const WORKPLACE_KEYS = ['setup', 'courses', 'progress', 'posts', 'orders'];
 const SHARED_KEYS = ['library'];
@@ -115,6 +120,19 @@ async function push(sql, account, key, body, cors) {
   /* 공용 문구 라이브러리 — 행마다 판이 따로다 */
   if (key === 'library') return pushLibrary(sql, account, incoming, cors);
 
+  for (let attempt = 0; attempt < MAX_CAS_RETRY; attempt++) {
+    const r = await pushOnce(sql, account, key, incoming, baseVersion, cors);
+    if (r !== CAS_MISS) return r;
+  }
+  log({ route: 'store/push', key, status: 503, err: 'cas_retry_exhausted' });
+  return fail(503, 'busy', '같은 자료를 여러 기기가 한꺼번에 저장하고 있습니다. 잠시 뒤 다시 보냅니다.', cors);
+}
+
+/* 조건부 쓰기가 졌다는 표시 — 응답이 아니다 */
+const CAS_MISS = Symbol('cas_miss');
+
+/** 한 번 읽고 합쳐서 쓴다. 그 사이 판이 바뀌었으면 CAS_MISS */
+async function pushOnce(sql, account, key, incoming, baseVersion, cors) {
   const rows = await sql`
     select data, version from docs
      where workplace_id = ${account.workplace_id} and key = ${key}`;
@@ -158,12 +176,15 @@ async function push(sql, account, key, body, cors) {
     return fail(400, 'bad_request', '모르는 저장 키입니다.', cors);
   }
 
+  /* ★ 읽은 판 그대로일 때만 덮는다 (T03). 처음 만드는 행끼리 부딪혀도 0 은 없는 판이라 진다 */
   const saved = await sql`
     insert into docs (workplace_id, key, data, version, updated_at)
     values (${account.workplace_id}, ${key}, ${JSON.stringify(merged)}, 1, now())
     on conflict (workplace_id, key) do update set
       data = excluded.data, version = docs.version + 1, updated_at = now()
+      where docs.version = ${serverVersion}
     returning data, version`;
+  if (!saved || !saved.length) return CAS_MISS;
 
   if (dropped) {
     /* 버린 것이 있으면 로그에 센다. 누구 것인지는 남기지 않는다 */
@@ -177,9 +198,20 @@ async function push(sql, account, key, body, cors) {
 
 /** 문구 라이브러리 — 전 사업장 공용이라 행(문구 id)마다 따로 저장한다 */
 async function pushLibrary(sql, account, incoming, cors) {
+  for (let attempt = 0; attempt < MAX_CAS_RETRY; attempt++) {
+    const r = await pushLibraryOnce(sql, incoming, cors);
+    if (r !== CAS_MISS) return r;
+  }
+  log({ route: 'store/push', key: 'library', status: 503, err: 'cas_retry_exhausted' });
+  return fail(503, 'busy', '같은 문구를 여러 기기가 한꺼번에 저장하고 있습니다. 잠시 뒤 다시 보냅니다.', cors);
+}
+
+async function pushLibraryOnce(sql, incoming, cors) {
   const list = Array.isArray(incoming) ? incoming : [];
   const rows = await sql`select id, data, version from library`;
   const base = (rows || []).map((r) => r.data);
+  const known = {};
+  (rows || []).forEach((r) => { known[r.id] = r.version; });
 
   const r = mergeList('library', base, list, null);
   let version = 0;
@@ -191,7 +223,10 @@ async function pushLibrary(sql, account, incoming, cors) {
       values (${phrase.id}, ${JSON.stringify(phrase)}, 1, now())
       on conflict (id) do update set
         data = excluded.data, version = library.version + 1, updated_at = now()
+        where library.version = ${known[phrase.id] || 0}
       returning version`;
+    /* 이 문구만 남이 먼저 바꿨다 — 앞서 쓴 문구는 합친 결과라 다시 써도 같다 */
+    if (!saved || !saved.length) return CAS_MISS;
     if (saved[0].version > version) version = saved[0].version;
   }
 

@@ -15,6 +15,7 @@
    근거:   A02 §14.4 (표 14-3) · §14.5 · C05 P-4 */
 
 import { createRequire } from 'module';
+import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const { ok, eq, report } = require('./harness');
 
@@ -61,18 +62,24 @@ function makeDb() {
       return Promise.resolve(data.library.map((r) => ({ ...r })));
     }
     if (q.startsWith('insert into docs')) {
-      const [wp, key, raw] = vals;
+      /* 🆕 T03 — 읽기와 쓰기 사이에 다른 기기가 끼어든 것처럼 만든다 (한 번) */
+      if (data.race) { const f = data.race; data.race = null; f(); }
+      const [wp, key, raw, expected] = vals;
       const parsed = JSON.parse(raw);
       const row = data.docs.find((r) => r.workplace_id === wp && r.key === key);
+      /* 조건부 쓰기 — 읽은 판과 다르면 0행 (on conflict … where docs.version = ?) */
+      if (row && row.version !== expected) return Promise.resolve([]);
       if (row) { row.data = parsed; row.version += 1; }
       else data.docs.push({ workplace_id: wp, key, data: parsed, version: 1 });
       const now = data.docs.find((r) => r.workplace_id === wp && r.key === key);
       return Promise.resolve([{ data: now.data, version: now.version }]);
     }
     if (q.startsWith('insert into library')) {
-      const [id, raw] = vals;
+      if (data.race) { const f = data.race; data.race = null; f(); }
+      const [id, raw, expected] = vals;
       const parsed = JSON.parse(raw);
       const row = data.library.find((r) => r.id === id);
+      if (row && row.version !== expected) return Promise.resolve([]);
       if (row) { row.data = parsed; row.version += 1; }
       else data.library.push({ id, data: parsed, version: 1 });
       return Promise.resolve([{ version: data.library.find((r) => r.id === id).version }]);
@@ -400,6 +407,54 @@ console.log = () => {};
   /* 이미 저장된 옛 교육은 다시 보지 않는다 — 설비를 나중에 지워도 교육 저장이 통째로 막히지 않는다 */
   eq('★ 바뀌지 않은 옛 교육은 검사하지 않는다', C.firstCourseProblem([{ id: 'old', equipmentId: 'gone' }], [{ id: 'old', equipmentId: 'gone' }], ['e1']), null);
   eq('옛 수동 교육(위험 연결 없음)은 통과', C.courseProblem({ id: 'm', equipmentId: 'e1', quiz: [{ id: 'q1', type: 'choice' }] }, ['e1']), '');
+}
+
+/* ===================================================================
+   10. 🆕 2026-12-07 ★ 읽기와 쓰기 사이에 끼어들어도 잃지 않는다 (심층분석 T03 · TD-03)
+   =================================================================== */
+{
+  const src = fs.readFileSync(new URL('../api/store.mjs', import.meta.url), 'utf8');
+  ok('★ docs 쓰기는 읽은 판일 때만 (where docs.version =)', src.includes('where docs.version = ${serverVersion}'));
+  ok('★ library 쓰기도 문구마다 판을 본다', src.includes('where library.version = '));
+
+  /* 노동자 07 이 보내는 사이, 같은 사업장 노동자 11 의 기록이 먼저 들어간다 */
+  const before = (fake.data.docs.find((r) => r.workplace_id === WP_A && r.key === 'progress') || {}).version || 0;
+  const mine = { workerId: 'W-4821-07', courseId: 'c-race', lang: 'km', learnedAt: '2026-12-07T01:00:00.000Z' };
+  const theirs = { workerId: 'W-4821-11', courseId: 'c-race', lang: 'id', learnedAt: '2026-12-07T01:00:01.000Z' };
+  fake.data.race = () => {
+    const row = fake.data.docs.find((r) => r.workplace_id === WP_A && r.key === 'progress');
+    row.data = row.data.concat(theirs); row.version += 1;
+  };
+  const r = await put('progress', { data: [mine], baseVersion: before }, W07);
+  eq('끼어들어도 200 (다시 읽어 합쳤다)', r.status, 200);
+  const row = fake.data.docs.find((x) => x.workplace_id === WP_A && x.key === 'progress');
+  ok('★★ 내 기록이 남았다', row.data.some((x) => x.workerId === 'W-4821-07' && x.courseId === 'c-race'));
+  ok('★★ 끼어든 남의 기록도 남았다 (덮어쓰지 않았다)', row.data.some((x) => x.workerId === 'W-4821-11' && x.courseId === 'c-race'));
+  eq('판은 두 번 올랐다 (끼어든 것 + 내 것)', row.version, before + 2);
+
+  /* 한 덩어리(setup)는 끼어들면 409 — 기기가 당겨와 다시 보낸다 */
+  const sv = fake.data.docs.find((x) => x.workplace_id === WP_A && x.key === 'setup').version;
+  fake.data.race = () => { const s = fake.data.docs.find((x) => x.workplace_id === WP_A && x.key === 'setup'); s.data = { site: { name: '먼저' } }; s.version += 1; };
+  const r2 = await put('setup', { data: { site: { name: '나중' } }, baseVersion: sv }, ADMIN);
+  eq('★ setup 은 끼어들면 409 stale', r2.status + '|' + (r2.data && r2.data.error), '409|stale');
+  eq('먼저 들어간 setup 이 그대로다', fake.data.docs.find((x) => x.workplace_id === WP_A && x.key === 'setup').data.site.name, '먼저');
+
+  /* 문구 라이브러리 — 같은 문구를 운영자 둘이 */
+  await put('library', { data: [{ id: 'ph-race', ko: '처음', status: 'draft' }] }, OPER);
+  fake.data.race = () => { const l = fake.data.library.find((x) => x.id === 'ph-race'); l.version += 1; };
+  eq('★ 문구가 끼어들어도 다시 읽어 저장한다', (await put('library', { data: [{ id: 'ph-race', ko: '고침', status: 'draft' }] }, OPER)).status, 200);
+
+  /* 계속 지면 503 — 기기는 버리지 않고 다시 보낸다 */
+  let n = 0;
+  const forever = () => { n++; const p = fake.data.docs.find((x) => x.workplace_id === WP_A && x.key === 'progress'); p.version += 1; fake.data.race = forever; };
+  fake.data.race = forever;
+  const r3 = await put('progress', { data: [mine] }, W07);
+  fake.data.race = null;
+  eq('★ 계속 지면 503 busy (409 아님 — 409 면 기기가 아직 안 보낸 행을 서버 것으로 덮는다)', r3.status + '|' + (r3.data && r3.data.error), '503|busy');
+  eq('재시도는 상한까지만 (5번)', n, 5);
+
+  const client = fs.readFileSync(new URL('../src/assets/store.js', import.meta.url), 'utf8');
+  ok('★ 기기는 5xx 를 버리지 않고 쌓아 둔다', client.includes("if (r.status >= 500) { if (setState('offline')) fire([]); return; }"));
 }
 
 db.setSqlForTest(null);
