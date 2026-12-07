@@ -1,0 +1,105 @@
+{
+  "$comment": "Engineering Policy 14종 (Enterprise 마스터 프롬프트 §7). 이미 C 문서에 있는 정책은 refs 로 가리키기만 한다 — 같은 규칙을 두 곳에 쓰지 않는다 (C03 §3). 새로 만든 정책 6개(POL-07·09·11·12·13·14)만 규칙 본문을 여기 둔다. rule.check: auto = 도구·테스트가 기계로 확인, human = 사람이 판단.",
+  "version": "1.0.0",
+  "updated": "2026-12-07",
+  "items": [
+    { "id": "POL-01", "name": "Project Governance", "purpose": "프로젝트 전체 공통 관리 원칙", "scope": "저장소 전체", "owner": "yesol", "status": "Active", "verification": "docs/documentations/00_개발컨벤션/C03_문서체계와-ID규칙.md · C04", "version": "C03/C04 현행", "refs": ["docs/documentations/00_개발컨벤션/C03_문서체계와-ID규칙.md", "docs/documentations/00_개발컨벤션/C04_개발순서와-게이트.md", "AGENTS.md"] },
+    { "id": "POL-02", "name": "Architecture", "purpose": "모듈화·의존성·확장성", "scope": "src/ · api/ · db/", "owner": "yesol", "status": "Active", "verification": "MOD 레지스트리 + engineering check (경로 존재)", "version": "A02 현행", "refs": ["docs/documentations/20_기술명세/A02_기술-개발-명세서.md", "docs/documentations/40_캡스톤산출물/D03_소프트웨어기능아키텍처.md", "engineering/registries/modules.json"] },
+    { "id": "POL-03", "name": "Coding", "purpose": "코딩 규칙과 소스 코드 관리", "scope": "src/ · api/ · scripts/ · tests/", "owner": "yesol", "status": "Active", "verification": "tests/run-all.js (제품 원칙 검사 포함)", "version": "C05 현행", "refs": ["docs/documentations/00_개발컨벤션/C05_개발규칙.md", "CLAUDE.md"] },
+    { "id": "POL-04", "name": "File Management", "purpose": "파일 생성·이동·수정·폐기", "scope": "저장소 전체", "owner": "yesol", "status": "Active", "verification": "engineering check — 레지스트리가 가리키는 파일 존재", "version": "C05 §3 현행", "refs": ["docs/documentations/00_개발컨벤션/C05_개발규칙.md", "engineering/structure.json"] },
+    { "id": "POL-05", "name": "Documentation", "purpose": "문서 정본과 중복 방지", "scope": "docs/ · engineering/", "owner": "yesol", "status": "Active", "verification": "node docs/infos/_check-links.js · engineering check", "version": "C03 §3 현행", "refs": ["docs/documentations/00_개발컨벤션/C03_문서체계와-ID규칙.md"] },
+    { "id": "POL-06", "name": "Change Control", "purpose": "변경 요청과 승인", "scope": "모든 PR", "owner": "yesol", "status": "Active", "verification": "PR 템플릿 + ruleset(PR·run-all 필수) + POL-12 위험도", "version": "C05 §5 + 2026-12-07 위험도 추가", "refs": ["docs/documentations/00_개발컨벤션/C05_개발규칙.md", ".github/pull_request_template.md", ".github/rulesets"] },
+    {
+      "id": "POL-07", "name": "Agent Governance", "purpose": "코딩 에이전트(Claude Code·Codex 등)와 사람 개발자가 같은 절차로 일하게 한다",
+      "scope": "저장소에서 일하는 모든 코딩 에이전트", "owner": "yesol", "status": "Active", "version": "1.0.0",
+      "rules": [
+        { "id": "POL-07-R1", "text": "작업 시작 전 AGENTS.md 를 읽고 작업 유형에 맞는 Skill(SK-xx)을 고른다", "check": "human" },
+        { "id": "POL-07-R2", "text": "에이전트는 자기 변경을 스스로 승인하지 않는다 — 머지·배포·Level 4~5 승인은 사람(yesol)이 한다", "check": "human" },
+        { "id": "POL-07-R3", "text": "모든 변경은 작업 브랜치 + PR 로만 develop 에 들어간다 (ruleset 이 막는다)", "check": "auto" },
+        { "id": "POL-07-R4", "text": "키·비밀번호 값을 읽어 출력하거나 코드·문서·로그에 쓰지 않는다", "check": "auto" },
+        { "id": "POL-07-R5", "text": "실행하지 못한 테스트·검증은 '미실행'으로 보고하고 통과로 쓰지 않는다", "check": "human" },
+        { "id": "POL-07-R6", "text": "Engineering Agent(EA-xx)는 역할 정의이지 별도 실행 프로세스가 아니다. 지금은 사용 중인 코딩 에이전트가 역할을 맡아 수행한다", "check": "human" }
+      ],
+      "exceptions": "없음. 긴급 수정도 PR 을 거친다 (승인 0명이라 지연이 거의 없다)",
+      "verification": "tests/test-no-secrets.mjs (R4) · GitHub ruleset (R3) · PR 리뷰 (R1·R2·R5)",
+      "history": [{ "version": "1.0.0", "date": "2026-12-07", "by": "yesol", "change": "신설 (Phase 0)" }]
+    },
+    { "id": "POL-08", "name": "Security", "purpose": "인증·권한·개인정보·Secret", "scope": "api/ · src/assets/auth.js · store.js", "owner": "yesol", "status": "Active", "verification": "tests/test-api-auth.mjs · test-no-secrets.mjs · RSK 레지스트리", "version": "C05 §2 + A05 현행", "refs": ["docs/documentations/00_개발컨벤션/C05_개발규칙.md", "docs/documentations/20_기술명세/A05_개인정보-처리방침-초안.md", "engineering/registries/risks.json"] },
+    {
+      "id": "POL-09", "name": "Safety", "purpose": "안전 관련 AI 출력이 검수 없이 노동자에게 가지 않게 하고, 검수 책임을 사람에게 둔다 (심층분석 T06)",
+      "scope": "AI 번역·역번역·교육 자동 생성·평가문항·위험 지점 제안 (api/translate·backtranslate·translate-quiz·research·hazards·questions·photos)", "owner": "yesol", "status": "Active", "version": "1.0.0",
+      "rules": [
+        { "id": "POL-09-R1", "text": "AI 결과는 항상 waiting 으로 들어오고, 승인은 사람만 한다", "check": "auto" },
+        { "id": "POL-09-R2", "text": "Store.library 의 status === 'reviewed' 문구만 안전 지시로 쓴다", "check": "auto" },
+        { "id": "POL-09-R3", "text": "AI 가 쓴 평가문항은 「AI 작성」으로 표시하고 담당자가 검토 표시를 해야 발급된다", "check": "auto" },
+        { "id": "POL-09-R4", "text": "검수자 역할: 운영자(언어 검수 — 번역·역번역 판정), 담당자(현장 검수 — 설비·위험요소·문항 확인). 안전관리 전문가 검수는 사업장 PoC 전까지 역할만 정의하고 '미배정'으로 둔다", "check": "human" },
+        { "id": "POL-09-R5", "text": "승인·판정·발급은 누가·언제·무엇을 했는지 기록한다 (audit 테이블, SEC-06 — 서버 기록은 Step 4 에서 구현)", "check": "human" },
+        { "id": "POL-09-R6", "text": "증빙에 '면책' 표현을 쓰지 않는다. AI 교육이 법정 안전교육 요건을 충족한다고 주장하지 않는다", "check": "auto" },
+        { "id": "POL-09-R7", "text": "모델·프롬프트를 바꾸면 scripts/measure-ai.mjs 로 다시 재고 결과를 PR 에 적는다", "check": "human" }
+      ],
+      "exceptions": "시연 데이터(seed)는 reviewed 로 미리 채워 둘 수 있다 — 운영 주소에서는 시연 모드를 쓰지 않는다 (T01)",
+      "verification": "tests/test-agent-boundary.js · test-library.js · test-proof.js · test-legal-tag.js · QG-16·QG-17",
+      "history": [{ "version": "1.0.0", "date": "2026-12-07", "by": "yesol", "change": "신설 (Phase 0, 심층분석 T06 정책 부분)" }]
+    },
+    { "id": "POL-10", "name": "Testing", "purpose": "테스트 전략과 완료 기준", "scope": "tests/", "owner": "yesol", "status": "Active", "verification": "CI run-all (ruleset 필수 검사)", "version": "C05 §7 + C04 §4 DoD 현행", "refs": ["docs/documentations/00_개발컨벤션/C05_개발규칙.md", "docs/documentations/40_캡스톤산출물/D07_시험결과서.md", "tests/README.md"] },
+    {
+      "id": "POL-11", "name": "Compliance", "purpose": "국제 표준·국내 법규를 관리 대상으로 두되, 확인하지 않은 준수를 주장하지 않는다",
+      "scope": "engineering/registries/standards.json · 사업·발표 자료의 표준·법규 언급", "owner": "yesol", "status": "Active", "version": "1.0.0",
+      "rules": [
+        { "id": "POL-11-R1", "text": "표준 반영 수준은 L0~L5 내부 관리 수준이며 인증 등급이 아니다", "check": "human" },
+        { "id": "POL-11-R2", "text": "코드·테스트·증적이 없는 항목은 L3 이상으로 올리지 않는다 (engineering check 가 L3+ 에 evidence 가 있는지 본다)", "check": "auto" },
+        { "id": "POL-11-R3", "text": "표준 원문을 확인하지 못한 조항 내용은 추측해 쓰지 않고 'Verification Required' 로 둔다", "check": "human" },
+        { "id": "POL-11-R4", "text": "조직 경영시스템 인증 요구(ISO 9001·45001·27001 등)와 제품 기술 요구를 구분한다", "check": "human" },
+        { "id": "POL-11-R5", "text": "산업안전보건법·개인정보보호법 적용 판단은 최신 공식 자료를 확인한 뒤에만 쓴다", "check": "human" }
+      ],
+      "exceptions": "없음",
+      "verification": "engineering check (R2) · 사람 검토",
+      "history": [{ "version": "1.0.0", "date": "2026-12-07", "by": "yesol", "change": "신설 (Phase 0)" }]
+    },
+    {
+      "id": "POL-12", "name": "Configuration", "purpose": "환경·버전·변경 위험도 관리",
+      "scope": "package.json · src/sw.js VERSION · 환경변수 · .github/", "owner": "yesol", "status": "Active", "version": "1.0.0",
+      "rules": [
+        { "id": "POL-12-R1", "text": "변경 위험도: Level 1 문서·서식 / 2 기존 기능의 제한적 오류 수정 / 3 신규 기능·내부 구조 변경 / 4 공통 모듈(src/assets·api/_*)·외부 API·아키텍처 / 5 안전·보안·개인정보·운영 데이터·고위험", "check": "human" },
+        { "id": "POL-12-R2", "text": "Level 4·5 는 PR 본문에 위험도를 적고 yesol 의 명시적 승인 후 머지한다", "check": "human" },
+        { "id": "POL-12-R3", "text": "위험도와 무관하게 승인이 필요한 변경: 아키텍처 기준선 · Breaking API · DB 마이그레이션 · 인증·권한 구조 · 안전교육 승인 절차 · 개인정보 처리 · 기존 데이터·파일의 파괴적 변경 · 운영 배포 · Engineering Governance Policy 변경", "check": "human" },
+        { "id": "POL-12-R4", "text": "환경변수는 이름만 문서에 쓰고 값은 쓰지 않는다 (A04)", "check": "auto" },
+        { "id": "POL-12-R5", "text": "배포할 때마다 src/sw.js 의 VERSION 을 올린다", "check": "human" },
+        { "id": "POL-12-R6", "text": "Policy·Skill 은 version 필드로 버전을 관리하고 바꿀 때 history 에 한 줄 남긴다", "check": "auto" }
+      ],
+      "exceptions": "없음",
+      "verification": "PR 템플릿 위험도 칸 · test-no-secrets.mjs · test-offline.js(sw 목록)",
+      "history": [{ "version": "1.0.0", "date": "2026-12-07", "by": "yesol", "change": "신설 (Phase 0, 마스터 프롬프트 §22)" }]
+    },
+    {
+      "id": "POL-13", "name": "Release", "purpose": "배포와 Rollback",
+      "scope": "main 브랜치 · Vercel 배포", "owner": "yesol", "status": "Active", "version": "1.0.0",
+      "rules": [
+        { "id": "POL-13-R1", "text": "배포 = develop → main PR 머지. main 에 올라가면 Vercel 이 자동 배포한다", "check": "auto" },
+        { "id": "POL-13-R2", "text": "배포는 할 때마다 yesol 의 OK 를 받는다. 에이전트가 스스로 배포하지 않는다", "check": "human" },
+        { "id": "POL-13-R3", "text": "배포 후 배포 주소를 실제로 열어 바뀐 파일을 확인한다 (curl 로 함수 이름 grep)", "check": "human" },
+        { "id": "POL-13-R4", "text": "Rollback: Vercel 대시보드의 이전 배포로 Promote(즉시) → 원인 수정 PR. git revert 는 PR 로만. --force 금지", "check": "human" },
+        { "id": "POL-13-R5", "text": "DB 마이그레이션이 든 배포는 db/migrations 파일과 되돌리는 SQL 을 PR 에 함께 적는다", "check": "human" },
+        { "id": "POL-13-R6", "text": "배포 시점에 baseline 태그를 단다 (예: v1.1-YYYYMMDD)", "check": "human" }
+      ],
+      "exceptions": "없음",
+      "verification": "ruleset (main PR 필수) · 배포 후 확인 기록(PR 코멘트)",
+      "history": [{ "version": "1.0.0", "date": "2026-12-07", "by": "yesol", "change": "신설 (Phase 0) — 기존 CLAUDE.md 배포 절차를 정책으로 올림" }]
+    },
+    {
+      "id": "POL-14", "name": "Operations", "purpose": "운영과 유지보수",
+      "scope": "배포된 서비스 · Neon · Vercel Blob · 비밀값", "owner": "yesol", "status": "Active", "version": "1.0.0",
+      "rules": [
+        { "id": "POL-14-R1", "text": "운영 책임자는 yesol 한 명이다 (운영 인수 결정 — PR #65)", "check": "human" },
+        { "id": "POL-14-R2", "text": "사람이 팀을 떠나면 그 사람이 알던 비밀값을 모두 교체한다", "check": "human" },
+        { "id": "POL-14-R3", "text": "백업은 scripts/backup.mjs 로 하고, 복구 절차는 A04 에 둔다", "check": "human" },
+        { "id": "POL-14-R4", "text": "장애가 나면 INC-YYYYMMDD-n 으로 risks.json 에 기록하고 원인·조치·재발 방지를 남긴다", "check": "human" },
+        { "id": "POL-14-R5", "text": "운영 DB 를 손으로 고치지 않는다 — db/migrations 로만", "check": "human" }
+      ],
+      "exceptions": "없음",
+      "verification": "A04 운영준비 체크리스트",
+      "refs": ["docs/documentations/20_기술명세/A04_운영준비-체크리스트.md"],
+      "history": [{ "version": "1.0.0", "date": "2026-12-07", "by": "yesol", "change": "신설 (Phase 0)" }]
+    }
+  ]
+}
