@@ -1,0 +1,38 @@
+{
+  "$comment": "Risk·Technical Debt Registry. 출처: 「Safe-lang 개발피드백 및 심층분석」(2026-12, 팀 공유 PDF) §7.2 SEC-01~07 → RSK-01~07, 개선 과제 T01~T22 → TD-01~22 (번호 그대로). 정적 코드 검토 기준이며 침투 시험 결과가 아니다. status 를 Resolved 로 바꿀 때는 evidence(테스트 파일·PR)를 반드시 적는다 — engineering check 가 확인한다.",
+  "version": "1.0.0",
+  "updated": "2026-12-07",
+  "items": [
+    { "id": "RSK-01", "title": "교육 이수 결과 위변조 가능 (SEC-01)", "priority": "P0", "status": "Open", "source": "심층분석 §7.2 SEC-01", "modules": ["MOD-07", "MOD-13"], "fixedBy": "TD-02" },
+    { "id": "RSK-02", "title": "로컬 계정 비밀번호 평문 저장 (SEC-02)", "priority": "P0", "status": "Open", "source": "심층분석 §7.2 SEC-02", "modules": ["MOD-02", "MOD-01"], "fixedBy": "TD-01" },
+    { "id": "RSK-03", "title": "사업장·사용자 전환 시 로컬 데이터 격리 미흡 (SEC-03)", "priority": "P0", "status": "Open", "source": "심층분석 §7.2 SEC-03", "modules": ["MOD-01", "MOD-02"], "fixedBy": "TD-04" },
+    { "id": "RSK-04", "title": "AI API 접근 권한 관리 불일치 — 번역·역번역은 공용 통과 문구 (SEC-04)", "priority": "P1", "status": "Open", "source": "심층분석 §7.2 SEC-04", "modules": ["MOD-15"], "fixedBy": "TD-14" },
+    { "id": "RSK-05", "title": "외부 웹 자료 수집 SSRF 방어 보강 필요 (SEC-05)", "priority": "P1", "status": "Open", "source": "심층분석 §7.2 SEC-05", "modules": ["MOD-16"], "fixedBy": "TD-15" },
+    { "id": "RSK-06", "title": "교육 승인·감사 기록 관리 부족 — audit 테이블 미사용 (SEC-06)", "priority": "P1", "status": "Open", "source": "심층분석 §7.2 SEC-06", "modules": ["MOD-13", "MOD-19"], "fixedBy": "TD-16" },
+    { "id": "RSK-07", "title": "위험 신고 상태·생성 시각을 클라이언트가 정함 (SEC-07)", "priority": "P1", "status": "Open", "source": "심층분석 §7.2 SEC-07", "modules": ["MOD-17"] },
+
+    { "id": "TD-01", "title": "시연 모드와 실제 운영 모드 분리", "priority": "P0", "status": "Open", "source": "심층분석 T01", "modules": ["MOD-02", "MOD-01"], "roadmap": "PH-6" },
+    { "id": "TD-02", "title": "서버 기반 교육 결과 채점·검증", "priority": "P0", "status": "Open", "source": "심층분석 T02", "modules": ["MOD-07", "MOD-13"], "roadmap": "PH-6" },
+    { "id": "TD-03", "title": "DB 동시성·Version 충돌 처리 (조회→병합→저장 비원자)", "priority": "P0", "status": "Resolved", "evidence": "api/store.mjs 조건부 쓰기(where version = 읽은 판) + 재시도 5회 → 503 busy · src/assets/store.js 5xx 는 버리지 않고 쌓음 · tests/test-api-store.mjs §10 (Mock SQL — 실제 DB 동시성 시험은 TD-17)", "source": "심층분석 T03", "modules": ["MOD-13"], "roadmap": "PH-6" },
+    { "id": "TD-04", "title": "사용자·사업장별 로컬 데이터 격리", "priority": "P0", "status": "Open", "source": "심층분석 T04", "modules": ["MOD-01", "MOD-02"], "roadmap": "PH-6" },
+    { "id": "TD-05", "title": "AI 생성 교육의 서버 발급 승인 검증", "priority": "P0", "status": "Open", "source": "심층분석 T05", "modules": ["MOD-10", "MOD-13", "MOD-16"], "roadmap": "PH-6" },
+    { "id": "TD-06", "title": "안전 전문가·언어 검수 체계", "priority": "P0", "status": "In Progress", "source": "심층분석 T06", "evidence": "engineering/policies.json POL-09 (역할 정의) — 서버 승인 기록은 미구현", "roadmap": "PH-6" },
+    { "id": "TD-07", "title": "신규 개발 환경에서 테스트 재현 (jsdom 저장소 밖)", "priority": "P0", "status": "Resolved", "evidence": "C06 D-057 · package.json devDependencies jsdom 30.0.1 · tests/test-db.mjs · CI npm ci → npm test · 새 clone 에서 npm ci && npm test 64/64 통과 (2026-12-07, test-agent-boundary 의 시간 검사가 동기 준비에 막히던 것도 함께 고침)", "source": "심층분석 T07", "modules": ["MOD-20"], "roadmap": "PH-1" },
+    { "id": "TD-08", "title": "업무 Entity와 관계형 DB 설계", "priority": "P1", "status": "Open", "source": "심층분석 T08", "modules": ["MOD-19"], "roadmap": "PH-6" },
+    { "id": "TD-09", "title": "문항 버전과 응시 이력 분리", "priority": "P1", "status": "Open", "source": "심층분석 T09", "modules": ["MOD-19"], "roadmap": "PH-6" },
+    { "id": "TD-10", "title": "Store와 대형 화면 모듈 리팩터링", "priority": "P1", "status": "Open", "source": "심층분석 T10", "modules": ["MOD-01", "MOD-10", "MOD-09"], "roadmap": "PH-6" },
+    { "id": "TD-11", "title": "AI Workflow 서버 실행 구조", "priority": "P1", "status": "Open", "source": "심층분석 T11", "modules": ["MOD-05"], "roadmap": "PH-8" },
+    { "id": "TD-12", "title": "의미 기반 번역 검증 (Action·Target·Condition·Modality·Sequence)", "priority": "P1", "status": "Open", "source": "심층분석 T12", "modules": ["MOD-05", "MOD-15"], "roadmap": "PH-8" },
+    { "id": "TD-13", "title": "설비·작업별 Context Model", "priority": "P1", "status": "Open", "source": "심층분석 T13", "modules": ["MOD-16"], "roadmap": "PH-8" },
+    { "id": "TD-14", "title": "AI API 접근 권한 계정 기반 통합", "priority": "P1", "status": "Open", "source": "심층분석 T14", "modules": ["MOD-15"], "roadmap": "PH-6" },
+    { "id": "TD-15", "title": "외부 URL 수집 보안 강화", "priority": "P1", "status": "Open", "source": "심층분석 T15", "modules": ["MOD-16"], "roadmap": "PH-6" },
+    { "id": "TD-16", "title": "감사 로그·운영 모니터링", "priority": "P1", "status": "Open", "source": "심층분석 T16", "modules": ["MOD-13", "MOD-19"], "roadmap": "PH-9" },
+    { "id": "TD-17", "title": "실제 DB 동시성·통합 테스트 (지금은 Mock SQL)", "priority": "P1", "status": "Open", "source": "심층분석 T17", "modules": ["MOD-20"], "roadmap": "PH-7" },
+    { "id": "TD-18", "title": "모바일·공용 단말·오프라인 시험", "priority": "P1", "status": "Open", "source": "심층분석 T18", "roadmap": "PH-7" },
+    { "id": "TD-19", "title": "검증된 안전 지식 DB와 RAG", "priority": "P2", "status": "Open", "source": "심층분석 T19", "roadmap": "PH-8" },
+    { "id": "TD-20", "title": "안전 지식 피드백·개선 체계", "priority": "P2", "status": "Open", "source": "심층분석 T20", "roadmap": "PH-8" },
+    { "id": "TD-21", "title": "사업장 PoC로 교육 효과 측정", "priority": "P2", "status": "Open", "source": "심층분석 T21", "roadmap": "PH-9" },
+    { "id": "TD-22", "title": "변경 영향도 관리와 재교육 자동화", "priority": "P2", "status": "Open", "source": "심층분석 T22", "roadmap": "PH-8" },
+    { "id": "TD-23", "title": "test-api-auth.mjs 가 전체 실행에서 가끔 실패 (단독 실행은 통과)", "priority": "P1", "status": "Open", "source": "2026-12-07 PR #65 확인", "modules": ["MOD-20"], "roadmap": "PH-7" }
+  ]
+}

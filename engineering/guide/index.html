@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAFE-LANG Project Engineering Guide</title>
+<style>
+body{margin:0;font:14px/1.55 system-ui,-apple-system,"Segoe UI","Malgun Gothic",sans-serif;color:#1d1d1f;display:flex}
+nav{position:sticky;top:0;height:100vh;overflow:auto;width:260px;flex:none;background:#f5f5f7;border-right:1px solid #ddd;padding:12px;box-sizing:border-box}
+nav a{display:block;padding:3px 6px;color:#1d1d1f;text-decoration:none;font-size:13px;border-radius:4px}nav a:hover{background:#e5e5ea}
+nav input{width:100%;box-sizing:border-box;padding:6px;margin:6px 0 10px;border:1px solid #ccc;border-radius:4px}
+main{padding:16px 28px;max-width:1200px;min-width:0}h1{font-size:20px;margin:4px 0}h2{font-size:17px;border-bottom:2px solid #1d1d1f;padding-bottom:4px;margin-top:36px}h3{font-size:14px;margin:18px 0 6px}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0}th,td{border:1px solid #d2d2d7;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f5f5f7}
+code{background:#f0f0f2;padding:1px 4px;border-radius:3px}.undef{color:#8a5a00;font-weight:600}.note{color:#555;font-size:12.5px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cards div{border:1px solid #d2d2d7;border-radius:6px;padding:8px;font-size:12px}.cards b{display:block;font-size:20px}
+ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{background:#fff6d6}
+@media (max-width:800px){body{display:block}nav{position:static;width:auto;height:auto}.cards{grid-template-columns:repeat(2,1fr)}}
+@media print{nav{display:none}}
+</style></head><body>
+<nav><b>SAFE-LANG Engineering Guide</b><input id="q" type="search" placeholder="검색 (ID·이름·상태)" aria-label="검색">
+<a href="#s-overview">1. Project Overview · 프로젝트 개요</a>
+<a href="#s-governance">2. Engineering Governance · 정책</a>
+<a href="#s-structure">3. Project Directory Structure · 폴더 구조</a>
+<a href="#s-lifecycle">4. Lifecycle Management · 단계</a>
+<a href="#s-requirements">5. Requirements Management · 요구사항</a>
+<a href="#s-architecture">6. Architecture Overview · 구조</a>
+<a href="#s-modules">7. Module Catalog · 모듈</a>
+<a href="#s-interfaces">8. Interface Catalog · 인터페이스</a>
+<a href="#s-data">9. Data Model · 데이터</a>
+<a href="#s-decisions">10. Architecture Decisions · 설계 결정</a>
+<a href="#s-eng-agents">11. Engineering Agent Catalog</a>
+<a href="#s-product-agents">12. Product Agent Catalog</a>
+<a href="#s-skills">13. Engineering Skill Catalog</a>
+<a href="#s-traceability">14. Traceability · 추적</a>
+<a href="#s-standards">15. International Standards · 국제 표준</a>
+<a href="#s-compliance">16. Compliance Assessment · 통제</a>
+<a href="#s-quality">17. Quality &amp; Test · 품질</a>
+<a href="#s-security">18. Security &amp; Safety · 보안·안전</a>
+<a href="#s-change">19. Change Management · 변경 관리</a>
+<a href="#s-debt">20. Technical Debt &amp; Risk · 기술 부채</a>
+<a href="#s-release">21. Release Management · 배포</a>
+<a href="#s-operations">22. Operation &amp; Maintenance · 운영</a>
+<a href="#s-onboarding">23. Developer Onboarding · 시작하기</a>
+<a href="#s-roadmap">24. Refactoring Roadmap · 로드맵</a></nav>
+<main><h1>SAFE-LANG Project Engineering Guide</h1>
+<p class="note">레지스트리 기준일 2026-12-07 · baseline develop 4f3d7fe · 생성: <code>node scripts/engineering.mjs guide</code> · 정본: <code>engineering/</code> (이 파일을 손으로 고치지 않습니다)</p>
+<section id="s-overview"><h2>1. Project Overview · 프로젝트 개요</h2>
+<p><b>SAFE-LANG</b> — 이주노동자 안전교육 이해도 검증 플랫폼. 정적 HTML + 바닐라 JS(<code>src/</code>, 의존성 0) · Vercel 서버 함수(<code>api/</code>) · Neon Postgres · Vercel Blob.</p>
+<div class="cards">
+<div><b>21</b>모듈</div><div><b>15</b>인터페이스</div><div><b>66</b>요구사항 (D04 US)</div><div><b>41</b>설계 결정 (C06)</div>
+<div><b>8</b>미해결 P0</div><div><b>28</b>미해결 위험·부채</div><div><b>11/18</b>자동 Quality Gate</div><div><b>20/20</b>Phase 0 DoD Pass</div>
+</div><p class="note">숫자는 레지스트리에서 계산합니다. 테스트 통과율 같은 지표는 분모가 레지스트리에 없어 표시하지 않습니다.</p>
+</section>
+<section id="s-governance"><h2>2. Engineering Governance · 정책</h2>
+<table><thead><tr><th>ID</th><th>정책</th><th>목적</th><th>범위</th><th>상태</th><th>검증</th><th>버전</th><th>정본 문서</th></tr></thead><tbody>
+<tr id="POL-01" data-status="Active"><td><a href="#POL-01">POL-01</a></td><td>Project Governance</td><td>프로젝트 전체 공통 관리 원칙</td><td>저장소 전체</td><td>Active</td><td>docs/documentations/00_개발컨벤션/C03_문서체계와-ID규칙.md · C04</td><td>C03/C04 현행</td><td>docs/documentations/00_개발컨벤션/C03_문서체계와-ID규칙.md<br>docs/documentations/00_개발컨벤션/C04_개발순서와-게이트.md<br>AGENTS.md</td></tr>
+<tr id="POL-02" data-status="Active"><td><a href="#POL-02">POL-02</a></td><td>Architecture</td><td>모듈화·의존성·확장성</td><td>src/ · api/ · db/</td><td>Active</td><td>MOD 레지스트리 + engineering check (경로 존재)</td><td>A02 현행</td><td>docs/documentations/20_기술명세/A02_기술-개발-명세서.md<br>docs/documentations/40_캡스톤산출물/D03_소프트웨어기능아키텍처.md<br>engineering/registries/modules.json</td></tr>
+<tr id="POL-03" data-status="Active"><td><a href="#POL-03">POL-03</a></td><td>Coding</td><td>코딩 규칙과 소스 코드 관리</td><td>src/ · api/ · scripts/ · tests/</td><td>Active</td><td>tests/run-all.js (제품 원칙 검사 포함)</td><td>C05 현행</td><td>docs/documentations/00_개발컨벤션/C05_개발규칙.md<br>CLAUDE.md</td></tr>
+<tr id="POL-04" data-status="Active"><td><a href="#POL-04">POL-04</a></td><td>File Management</td><td>파일 생성·이동·수정·폐기</td><td>저장소 전체</td><td>Active</td><td>engineering check — 레지스트리가 가리키는 파일 존재</td><td>C05 §3 현행</td><td>docs/documentations/00_개발컨벤션/C05_개발규칙.md<br>engineering/structure.json</td></tr>
+<tr id="POL-05" data-status="Active"><td><a href="#POL-05">POL-05</a></td><td>Documentation</td><td>문서 정본과 중복 방지</td><td>docs/ · engineering/</td><td>Active</td><td>node docs/infos/_check-links.js · engineering check</td><td>C03 §3 현행</td><td>docs/documentations/00_개발컨벤션/C03_문서체계와-ID규칙.md</td></tr>
+<tr id="POL-06" data-status="Active"><td><a href="#POL-06">POL-06</a></td><td>Change Control</td><td>변경 요청과 승인</td><td>모든 PR</td><td>Active</td><td>PR 템플릿 + ruleset(PR·run-all 필수) + <a href="#POL-12">POL-12</a> 위험도</td><td>C05 §5 + 2026-12-07 위험도 추가</td><td>docs/documentations/00_개발컨벤션/C05_개발규칙.md<br>.github/pull_request_template.md<br>.github/rulesets</td></tr>
+<tr id="POL-07" data-status="Active"><td><a href="#POL-07">POL-07</a></td><td>Agent Governance</td><td>코딩 에이전트(Claude Code·Codex 등)와 사람 개발자가 같은 절차로 일하게 한다</td><td>저장소에서 일하는 모든 코딩 에이전트</td><td>Active</td><td>tests/test-no-secrets.mjs (R4) · GitHub ruleset (R3) · PR 리뷰 (R1·R2·R5)</td><td>1.0.0</td><td></td></tr>
+<tr id="POL-08" data-status="Active"><td><a href="#POL-08">POL-08</a></td><td>Security</td><td>인증·권한·개인정보·Secret</td><td>api/ · src/assets/auth.js · store.js</td><td>Active</td><td>tests/test-api-auth.mjs · test-no-secrets.mjs · RSK 레지스트리</td><td>C05 §2 + A05 현행</td><td>docs/documentations/00_개발컨벤션/C05_개발규칙.md<br>docs/documentations/20_기술명세/A05_개인정보-처리방침-초안.md<br>engineering/registries/risks.json</td></tr>
+<tr id="POL-09" data-status="Active"><td><a href="#POL-09">POL-09</a></td><td>Safety</td><td>안전 관련 AI 출력이 검수 없이 노동자에게 가지 않게 하고, 검수 책임을 사람에게 둔다 (심층분석 T06)</td><td>AI 번역·역번역·교육 자동 생성·평가문항·위험 지점 제안 (api/translate·backtranslate·translate-quiz·research·hazards·questions·photos)</td><td>Active</td><td>tests/test-agent-boundary.js · test-library.js · test-proof.js · test-legal-tag.js · <a href="#QG-16">QG-16</a>·<a href="#QG-17">QG-17</a></td><td>1.0.0</td><td></td></tr>
+<tr id="POL-10" data-status="Active"><td><a href="#POL-10">POL-10</a></td><td>Testing</td><td>테스트 전략과 완료 기준</td><td>tests/</td><td>Active</td><td>CI run-all (ruleset 필수 검사)</td><td>C05 §7 + C04 §4 DoD 현행</td><td>docs/documentations/00_개발컨벤션/C05_개발규칙.md<br>docs/documentations/40_캡스톤산출물/D07_시험결과서.md<br>tests/README.md</td></tr>
+<tr id="POL-11" data-status="Active"><td><a href="#POL-11">POL-11</a></td><td>Compliance</td><td>국제 표준·국내 법규를 관리 대상으로 두되, 확인하지 않은 준수를 주장하지 않는다</td><td>engineering/registries/standards.json · 사업·발표 자료의 표준·법규 언급</td><td>Active</td><td>engineering check (R2) · 사람 검토</td><td>1.0.0</td><td></td></tr>
+<tr id="POL-12" data-status="Active"><td><a href="#POL-12">POL-12</a></td><td>Configuration</td><td>환경·버전·변경 위험도 관리</td><td>package.json · src/sw.js VERSION · 환경변수 · .github/</td><td>Active</td><td>PR 템플릿 위험도 칸 · test-no-secrets.mjs · test-offline.js(sw 목록)</td><td>1.0.0</td><td></td></tr>
+<tr id="POL-13" data-status="Active"><td><a href="#POL-13">POL-13</a></td><td>Release</td><td>배포와 Rollback</td><td>main 브랜치 · Vercel 배포</td><td>Active</td><td>ruleset (main PR 필수) · 배포 후 확인 기록(PR 코멘트)</td><td>1.0.0</td><td></td></tr>
+<tr id="POL-14" data-status="Active"><td><a href="#POL-14">POL-14</a></td><td>Operations</td><td>운영과 유지보수</td><td>배포된 서비스 · Neon · Vercel Blob · 비밀값</td><td>Active</td><td>A04 운영준비 체크리스트</td><td>1.0.0</td><td>docs/documentations/20_기술명세/A04_운영준비-체크리스트.md</td></tr>
+</tbody></table><h3 id="POL-07-rules">POL-07 Agent Governance — 규칙</h3><table><thead><tr><th>ID</th><th>규칙</th><th>확인 방식</th></tr></thead><tbody>
+<tr id="POL-07-R1" data-status=""><td><a href="#POL-07">POL-07-R1</a></td><td>작업 시작 전 AGENTS.md 를 읽고 작업 유형에 맞는 Skill(SK-xx)을 고른다</td><td>human</td></tr>
+<tr id="POL-07-R2" data-status=""><td><a href="#POL-07">POL-07-R2</a></td><td>에이전트는 자기 변경을 스스로 승인하지 않는다 — 머지·배포·Level 4~5 승인은 사람(yesol)이 한다</td><td>human</td></tr>
+<tr id="POL-07-R3" data-status=""><td><a href="#POL-07">POL-07-R3</a></td><td>모든 변경은 작업 브랜치 + PR 로만 develop 에 들어간다 (ruleset 이 막는다)</td><td>auto</td></tr>
+<tr id="POL-07-R4" data-status=""><td><a href="#POL-07">POL-07-R4</a></td><td>키·비밀번호 값을 읽어 출력하거나 코드·문서·로그에 쓰지 않는다</td><td>auto</td></tr>
+<tr id="POL-07-R5" data-status=""><td><a href="#POL-07">POL-07-R5</a></td><td>실행하지 못한 테스트·검증은 '미실행'으로 보고하고 통과로 쓰지 않는다</td><td>human</td></tr>
+<tr id="POL-07-R6" data-status=""><td><a href="#POL-07">POL-07-R6</a></td><td>Engineering Agent(EA-xx)는 역할 정의이지 별도 실행 프로세스가 아니다. 지금은 사용 중인 코딩 에이전트가 역할을 맡아 수행한다</td><td>human</td></tr>
+</tbody></table><h3 id="POL-09-rules">POL-09 Safety — 규칙</h3><table><thead><tr><th>ID</th><th>규칙</th><th>확인 방식</th></tr></thead><tbody>
+<tr id="POL-09-R1" data-status=""><td><a href="#POL-09">POL-09-R1</a></td><td>AI 결과는 항상 waiting 으로 들어오고, 승인은 사람만 한다</td><td>auto</td></tr>
+<tr id="POL-09-R2" data-status=""><td><a href="#POL-09">POL-09-R2</a></td><td>Store.library 의 status === 'reviewed' 문구만 안전 지시로 쓴다</td><td>auto</td></tr>
+<tr id="POL-09-R3" data-status=""><td><a href="#POL-09">POL-09-R3</a></td><td>AI 가 쓴 평가문항은 「AI 작성」으로 표시하고 담당자가 검토 표시를 해야 발급된다</td><td>auto</td></tr>
+<tr id="POL-09-R4" data-status=""><td><a href="#POL-09">POL-09-R4</a></td><td>검수자 역할: 운영자(언어 검수 — 번역·역번역 판정), 담당자(현장 검수 — 설비·위험요소·문항 확인). 안전관리 전문가 검수는 사업장 PoC 전까지 역할만 정의하고 '미배정'으로 둔다</td><td>human</td></tr>
+<tr id="POL-09-R5" data-status=""><td><a href="#POL-09">POL-09-R5</a></td><td>승인·판정·발급은 누가·언제·무엇을 했는지 기록한다 (audit 테이블, SEC-06 — 서버 기록은 Step 4 에서 구현)</td><td>human</td></tr>
+<tr id="POL-09-R6" data-status=""><td><a href="#POL-09">POL-09-R6</a></td><td>증빙에 '면책' 표현을 쓰지 않는다. AI 교육이 법정 안전교육 요건을 충족한다고 주장하지 않는다</td><td>auto</td></tr>
+<tr id="POL-09-R7" data-status=""><td><a href="#POL-09">POL-09-R7</a></td><td>모델·프롬프트를 바꾸면 scripts/measure-ai.mjs 로 다시 재고 결과를 PR 에 적는다</td><td>human</td></tr>
+</tbody></table><h3 id="POL-11-rules">POL-11 Compliance — 규칙</h3><table><thead><tr><th>ID</th><th>규칙</th><th>확인 방식</th></tr></thead><tbody>
+<tr id="POL-11-R1" data-status=""><td><a href="#POL-11">POL-11-R1</a></td><td>표준 반영 수준은 L0~L5 내부 관리 수준이며 인증 등급이 아니다</td><td>human</td></tr>
+<tr id="POL-11-R2" data-status=""><td><a href="#POL-11">POL-11-R2</a></td><td>코드·테스트·증적이 없는 항목은 L3 이상으로 올리지 않는다 (engineering check 가 L3+ 에 evidence 가 있는지 본다)</td><td>auto</td></tr>
+<tr id="POL-11-R3" data-status=""><td><a href="#POL-11">POL-11-R3</a></td><td>표준 원문을 확인하지 못한 조항 내용은 추측해 쓰지 않고 'Verification Required' 로 둔다</td><td>human</td></tr>
+<tr id="POL-11-R4" data-status=""><td><a href="#POL-11">POL-11-R4</a></td><td>조직 경영시스템 인증 요구(ISO 9001·45001·27001 등)와 제품 기술 요구를 구분한다</td><td>human</td></tr>
+<tr id="POL-11-R5" data-status=""><td><a href="#POL-11">POL-11-R5</a></td><td>산업안전보건법·개인정보보호법 적용 판단은 최신 공식 자료를 확인한 뒤에만 쓴다</td><td>human</td></tr>
+</tbody></table><h3 id="POL-12-rules">POL-12 Configuration — 규칙</h3><table><thead><tr><th>ID</th><th>규칙</th><th>확인 방식</th></tr></thead><tbody>
+<tr id="POL-12-R1" data-status=""><td><a href="#POL-12">POL-12-R1</a></td><td>변경 위험도: Level 1 문서·서식 / 2 기존 기능의 제한적 오류 수정 / 3 신규 기능·내부 구조 변경 / 4 공통 모듈(src/assets·api/_*)·외부 API·아키텍처 / 5 안전·보안·개인정보·운영 데이터·고위험</td><td>human</td></tr>
+<tr id="POL-12-R2" data-status=""><td><a href="#POL-12">POL-12-R2</a></td><td>Level 4·5 는 PR 본문에 위험도를 적고 yesol 의 명시적 승인 후 머지한다</td><td>human</td></tr>
+<tr id="POL-12-R3" data-status=""><td><a href="#POL-12">POL-12-R3</a></td><td>위험도와 무관하게 승인이 필요한 변경: 아키텍처 기준선 · Breaking API · DB 마이그레이션 · 인증·권한 구조 · 안전교육 승인 절차 · 개인정보 처리 · 기존 데이터·파일의 파괴적 변경 · 운영 배포 · Engineering Governance Policy 변경</td><td>human</td></tr>
+<tr id="POL-12-R4" data-status=""><td><a href="#POL-12">POL-12-R4</a></td><td>환경변수는 이름만 문서에 쓰고 값은 쓰지 않는다 (A04)</td><td>auto</td></tr>
+<tr id="POL-12-R5" data-status=""><td><a href="#POL-12">POL-12-R5</a></td><td>배포할 때마다 src/sw.js 의 VERSION 을 올린다</td><td>human</td></tr>
+<tr id="POL-12-R6" data-status=""><td><a href="#POL-12">POL-12-R6</a></td><td>Policy·Skill 은 version 필드로 버전을 관리하고 바꿀 때 history 에 한 줄 남긴다</td><td>auto</td></tr>
+</tbody></table><h3 id="POL-13-rules">POL-13 Release — 규칙</h3><table><thead><tr><th>ID</th><th>규칙</th><th>확인 방식</th></tr></thead><tbody>
+<tr id="POL-13-R1" data-status=""><td><a href="#POL-13">POL-13-R1</a></td><td>배포 = develop → main PR 머지. main 에 올라가면 Vercel 이 자동 배포한다</td><td>auto</td></tr>
+<tr id="POL-13-R2" data-status=""><td><a href="#POL-13">POL-13-R2</a></td><td>배포는 할 때마다 yesol 의 OK 를 받는다. 에이전트가 스스로 배포하지 않는다</td><td>human</td></tr>
+<tr id="POL-13-R3" data-status=""><td><a href="#POL-13">POL-13-R3</a></td><td>배포 후 배포 주소를 실제로 열어 바뀐 파일을 확인한다 (curl 로 함수 이름 grep)</td><td>human</td></tr>
+<tr id="POL-13-R4" data-status=""><td><a href="#POL-13">POL-13-R4</a></td><td>Rollback: Vercel 대시보드의 이전 배포로 Promote(즉시) → 원인 수정 PR. git revert 는 PR 로만. --force 금지</td><td>human</td></tr>
+<tr id="POL-13-R5" data-status=""><td><a href="#POL-13">POL-13-R5</a></td><td>DB 마이그레이션이 든 배포는 db/migrations 파일과 되돌리는 SQL 을 PR 에 함께 적는다</td><td>human</td></tr>
+<tr id="POL-13-R6" data-status=""><td><a href="#POL-13">POL-13-R6</a></td><td>배포 시점에 baseline 태그를 단다 (예: v1.1-YYYYMMDD)</td><td>human</td></tr>
+</tbody></table><h3 id="POL-14-rules">POL-14 Operations — 규칙</h3><table><thead><tr><th>ID</th><th>규칙</th><th>확인 방식</th></tr></thead><tbody>
+<tr id="POL-14-R1" data-status=""><td><a href="#POL-14">POL-14-R1</a></td><td>운영 책임자는 yesol 한 명이다 (C06 D-056)</td><td>human</td></tr>
+<tr id="POL-14-R2" data-status=""><td><a href="#POL-14">POL-14-R2</a></td><td>사람이 팀을 떠나면 그 사람이 알던 비밀값을 모두 교체한다</td><td>human</td></tr>
+<tr id="POL-14-R3" data-status=""><td><a href="#POL-14">POL-14-R3</a></td><td>백업은 scripts/backup.mjs 로 하고, 복구 절차는 A04 에 둔다</td><td>human</td></tr>
+<tr id="POL-14-R4" data-status=""><td><a href="#POL-14">POL-14-R4</a></td><td>장애가 나면 INC-YYYYMMDD-n 으로 risks.json 에 기록하고 원인·조치·재발 방지를 남긴다</td><td>human</td></tr>
+<tr id="POL-14-R5" data-status=""><td><a href="#POL-14">POL-14-R5</a></td><td>운영 DB 를 손으로 고치지 않는다 — db/migrations 로만</td><td>human</td></tr>
+</tbody></table>
+</section>
+<section id="s-structure"><h2>3. Project Directory Structure · 폴더 구조</h2>
+<h3>현재</h3><table><thead><tr><th>폴더</th><th>역할</th></tr></thead><tbody>
+<tr id="" data-status=""><td>src</td><td>브라우저 화면 (정적, 의존성 0, file:// 동작)</td></tr>
+<tr id="" data-status=""><td>src/worker</td><td>노동자 화면 6개</td></tr>
+<tr id="" data-status=""><td>src/admin</td><td>담당자·운영자 화면</td></tr>
+<tr id="" data-status=""><td>src/assets</td><td>공용 스크립트·스타일</td></tr>
+<tr id="" data-status=""><td>api</td><td>Vercel 서버 함수 (.mjs)</td></tr>
+<tr id="" data-status=""><td>db/migrations</td><td>DB 스키마 변경 (유일한 경로)</td></tr>
+<tr id="" data-status=""><td>tests</td><td>jsdom 화면 검사 + api 함수 검사</td></tr>
+<tr id="" data-status=""><td>scripts</td><td>운영·측정·생성 도구</td></tr>
+<tr id="" data-status=""><td>docs/documentations</td><td>정본 문서 (C·S·A·P·D)</td></tr>
+<tr id="" data-status=""><td>engineering</td><td>Engineering Governance 레지스트리·Guide (Phase 0 신설)</td></tr>
+<tr id="" data-status=""><td>.claude/skills</td><td>Engineering Skill 12개 (Phase 0 신설)</td></tr>
+<tr id="" data-status=""><td>.github</td><td>CI·CODEOWNERS·rulesets·PR 템플릿</td></tr>
+</tbody></table><h3>목표 (아직 옮기지 않음)</h3><table><thead><tr><th>목표</th><th>현재</th><th>시기</th><th>상태</th></tr></thead><tbody>
+<tr id="" data-status="Proposed"><td>src/domain · src/features · src/shared</td><td>src/assets/store.js · src/admin/content.js 등 대형 파일</td><td><a href="#PH-6">PH-6</a> (<a href="#TD-10">TD-10</a>)</td><td>Proposed</td></tr>
+<tr id="" data-status="Proposed"><td>tests/unit · tests/integration</td><td>tests/test-*</td><td><a href="#PH-7">PH-7</a> (<a href="#TD-17">TD-17</a>)</td><td>Proposed</td></tr>
+<tr id="" data-status="Proposed"><td>db/migrations/00N_*.sql (정규화 테이블)</td><td>docs JSONB</td><td><a href="#PH-6">PH-6</a> (<a href="#TD-08">TD-08</a>·<a href="#TD-09">TD-09</a>)</td><td>Proposed</td></tr>
+</tbody></table>
+</section>
+<section id="s-lifecycle"><h2>4. Lifecycle Management · 단계</h2>
+<table><thead><tr><th>ID</th><th>단계</th><th>C04 게이트</th><th>목적</th><th>시작 조건</th><th>완료 조건</th><th>승인</th><th>Skill</th><th>Gate</th></tr></thead><tbody>
+<tr id="L00" data-status=""><td><a href="#L00">L00</a></td><td>Project Initiation</td><td>G0</td><td>주제·문제·범위를 정한다</td><td>새 프로젝트 또는 큰 방향 전환</td><td>C01 갱신, C06 결정 기록</td><td>팀 합의</td><td><a href="#SK-01">SK-01</a><br><a href="#SK-02">SK-02</a></td><td></td></tr>
+<tr id="L01" data-status=""><td><a href="#L01">L01</a></td><td>As-Is Analysis</td><td>G0~G1</td><td>지금 저장소·제품 상태를 기준선으로 남긴다</td><td>리팩터링·큰 변경 전</td><td>모듈·인터페이스·위험 레지스트리가 현재 코드와 맞음</td><td>없음 (읽기만)</td><td><a href="#SK-03">SK-03</a></td><td><a href="#QG-01">QG-01</a></td></tr>
+<tr id="L02" data-status=""><td><a href="#L02">L02</a></td><td>Requirements</td><td>G2</td><td>무엇이 되어야 하는지 스토리(US)와 수용 기준으로 정한다</td><td>새 기능·변경 요청</td><td>US 에 수용 기준이 있고 우선순위가 있음</td><td>yesol</td><td><a href="#SK-04">SK-04</a></td><td><a href="#QG-10">QG-10</a></td></tr>
+<tr id="L03" data-status=""><td><a href="#L03">L03</a></td><td>Architecture</td><td>G1·G3</td><td>구조·모듈 경계·결정을 정한다</td><td>Level 4 이상 변경</td><td>C06 에 결정·이유·되돌리는 조건</td><td>yesol (Level 4·5)</td><td><a href="#SK-05">SK-05</a></td><td><a href="#QG-04">QG-04</a></td></tr>
+<tr id="L04" data-status=""><td><a href="#L04">L04</a></td><td>Detailed Design</td><td>G3</td><td>화면·API·데이터의 상세 모양을 정한다</td><td>API·데이터 모양 변경</td><td>IF·DM 레지스트리 갱신, 데이터 모양 변경은 사용자 확인</td><td>yesol (데이터 모양 변경)</td><td><a href="#SK-05">SK-05</a><br><a href="#SK-06">SK-06</a></td><td><a href="#QG-09">QG-09</a></td></tr>
+<tr id="L05" data-status=""><td><a href="#L05">L05</a></td><td>Implementation</td><td>G4</td><td>코드를 쓴다</td><td>영향 분석 완료</td><td>테스트 추가, 기존 검사 통과</td><td>PR 머지 (yesol)</td><td><a href="#SK-06">SK-06</a><br><a href="#SK-07">SK-07</a><br><a href="#SK-08">SK-08</a></td><td><a href="#QG-02">QG-02</a><br><a href="#QG-03">QG-03</a><br><a href="#QG-05">QG-05</a></td></tr>
+<tr id="L06" data-status=""><td><a href="#L06">L06</a></td><td>Verification</td><td>G5</td><td>되는지 확인한다</td><td>구현 완료</td><td>CI 통과, 미실행 검사는 미실행으로 표시</td><td>CI 필수 검사</td><td><a href="#SK-09">SK-09</a></td><td><a href="#QG-06">QG-06</a><br><a href="#QG-07">QG-07</a><br><a href="#QG-08">QG-08</a><br><a href="#QG-10">QG-10</a><br><a href="#QG-11">QG-11</a><br><a href="#QG-13">QG-13</a></td></tr>
+<tr id="L07" data-status=""><td><a href="#L07">L07</a></td><td>Release</td><td>(신규)</td><td>운영 주소에 내보낸다</td><td>사용자 배포 OK</td><td>배포 주소에서 변경 확인</td><td>yesol (매번)</td><td><a href="#SK-09">SK-09</a><br><a href="#SK-10">SK-10</a></td><td><a href="#QG-15">QG-15</a></td></tr>
+<tr id="L08" data-status=""><td><a href="#L08">L08</a></td><td>Operation</td><td>(신규)</td><td>서비스를 돌리고 장애에 대응한다</td><td>배포 완료</td><td>해당 없음 (상시)</td><td>-</td><td><a href="#SK-10">SK-10</a></td><td><a href="#QG-18">QG-18</a></td></tr>
+<tr id="L09" data-status=""><td><a href="#L09">L09</a></td><td>Maintenance</td><td>(신규)</td><td>결함·기술 부채를 고친다</td><td>결함 또는 TD 착수</td><td>TD 상태 Resolved + 회귀 테스트</td><td>위험도에 따라</td><td><a href="#SK-06">SK-06</a><br><a href="#SK-08">SK-08</a></td><td><a href="#QG-08">QG-08</a></td></tr>
+<tr id="L10" data-status=""><td><a href="#L10">L10</a></td><td>Retirement</td><td>(신규)</td><td>기능·데이터·문서를 폐기한다</td><td>폐기 결정</td><td>참조 0건 (engineering check), 개인정보 파기 기록</td><td>yesol</td><td><a href="#SK-10">SK-10</a></td><td><a href="#QG-13">QG-13</a></td></tr>
+</tbody></table>
+</section>
+<section id="s-requirements"><h2>5. Requirements Management · 요구사항</h2>
+<p>요구사항 정본은 <code>docs/documentations/40_캡스톤산출물/D04_프로덕트백로그.md</code> 입니다 (스토리 <b>66</b>개). 레지스트리로 복제하지 않고 ID 존재만 확인합니다. 스토리별 승인·구현·검증 상태 필드는 <span class="undef">미정의</span> — PH-2 에서 연결합니다.</p>
+</section>
+<section id="s-architecture"><h2>6. Architecture Overview · 구조</h2>
+<p>브라우저 화면 → <code>net.js</code>(유일한 서버 호출 창구) → <code>/api</code> 함수 → Neon(docs JSONB 중심) · Blob. 모듈 의존 관계:</p><table><thead><tr><th>모듈</th><th>이름</th><th>의존</th></tr></thead><tbody>
+<tr id="MOD-01" data-status="Confirmed"><td><a href="#MOD-01">MOD-01</a></td><td>Store (브라우저 저장소)</td><td><a href="#MOD-03">MOD-03</a></td></tr>
+<tr id="MOD-02" data-status="Confirmed"><td><a href="#MOD-02">MOD-02</a></td><td>로그인·가입 (브라우저)</td><td><a href="#MOD-01">MOD-01</a><br><a href="#MOD-03">MOD-03</a></td></tr>
+<tr id="MOD-05" data-status="Confirmed"><td><a href="#MOD-05">MOD-05</a></td><td>번역 검수 에이전트 (브라우저)</td><td><a href="#MOD-03">MOD-03</a></td></tr>
+<tr id="MOD-07" data-status="Confirmed"><td><a href="#MOD-07">MOD-07</a></td><td>노동자 학습·평가 화면</td><td><a href="#MOD-01">MOD-01</a><br><a href="#MOD-02">MOD-02</a><br><a href="#MOD-04">MOD-04</a></td></tr>
+<tr id="MOD-08" data-status="Confirmed"><td><a href="#MOD-08">MOD-08</a></td><td>노동자 신고·소통·마이 화면</td><td><a href="#MOD-01">MOD-01</a><br><a href="#MOD-04">MOD-04</a></td></tr>
+<tr id="MOD-09" data-status="Confirmed"><td><a href="#MOD-09">MOD-09</a></td><td>담당자 설정·설비 촬영</td><td><a href="#MOD-01">MOD-01</a><br><a href="#MOD-04">MOD-04</a></td></tr>
+<tr id="MOD-10" data-status="Confirmed"><td><a href="#MOD-10">MOD-10</a></td><td>교육 제작·라이브러리</td><td><a href="#MOD-01">MOD-01</a><br><a href="#MOD-05">MOD-05</a></td></tr>
+<tr id="MOD-11" data-status="Confirmed"><td><a href="#MOD-11">MOD-11</a></td><td>현황·증빙</td><td><a href="#MOD-01">MOD-01</a></td></tr>
+<tr id="MOD-13" data-status="Confirmed"><td><a href="#MOD-13">MOD-13</a></td><td>동기화 API</td><td><a href="#MOD-14">MOD-14</a></td></tr>
+</tbody></table>
+</section>
+<section id="s-modules"><h2>7. Module Catalog · 모듈</h2>
+<table><thead><tr><th>ID</th><th>모듈</th><th>책임</th><th>경로</th><th>인터페이스</th><th>위험·부채</th><th>테스트</th><th>상태</th><th>비고</th></tr></thead><tbody>
+<tr id="MOD-01" data-status="Confirmed"><td><a href="#MOD-01">MOD-01</a></td><td>Store (브라우저 저장소)</td><td>10개 키를 localStorage 캐시 + 서버 동기화 대기열로 관리</td><td>src/assets/store.js</td><td><a href="#IF-15">IF-15</a></td><td><a href="#RSK-03">RSK-03</a><br><a href="#TD-04">TD-04</a><br><a href="#TD-10">TD-10</a></td><td>tests/test-sync-client.js<br>tests/test-offline.js</td><td>Confirmed</td><td>1,061줄 — 심층분석 T10 리팩터링 대상</td></tr>
+<tr id="MOD-02" data-status="Confirmed"><td><a href="#MOD-02">MOD-02</a></td><td>로그인·가입 (브라우저)</td><td>세션·역할 가드, 로컬/서버 로그인, 가입 화면</td><td>src/assets/auth.js<br>src/assets/login.js<br>src/assets/signup.js<br>src/index.html<br>src/signup.html</td><td><a href="#IF-02">IF-02</a><br><a href="#IF-03">IF-03</a><br><a href="#IF-04">IF-04</a><br><a href="#IF-05">IF-05</a></td><td><a href="#RSK-02">RSK-02</a><br><a href="#TD-01">TD-01</a></td><td>tests/test-auth-client.js<br>tests/test-auth-local.js</td><td>Confirmed</td><td></td></tr>
+<tr id="MOD-03" data-status="Confirmed"><td><a href="#MOD-03">MOD-03</a></td><td>서버 호출 창구 (net.js)</td><td>src/ 에서 fetch 를 쓰는 유일한 파일 — 같은 출처 /api 만</td><td>src/assets/net.js</td><td></td><td></td><td>tests/test-smoke.js</td><td>Confirmed</td><td></td></tr>
+<tr id="MOD-04" data-status="Confirmed"><td><a href="#MOD-04">MOD-04</a></td><td>화면 공용 UI</td><td>요소 생성(textContent), 배지, 아이콘, 다국어, 음성</td><td>src/assets/ui.js<br>src/assets/icons.js<br>src/assets/i18n.js<br>src/assets/qr.js<br>src/assets/diagrams.js<br>src/assets/app.css<br>src/assets/style.css<br>src/assets/style-admin.css</td><td></td><td></td><td>tests/test-icons.js<br>tests/test-i18n.js<br>tests/test-voice.js</td><td>Confirmed</td><td>ui.js 1,316줄</td></tr>
+<tr id="MOD-05" data-status="Confirmed"><td><a href="#MOD-05">MOD-05</a></td><td>번역 검수 에이전트 (브라우저)</td><td>번역→역번역→대조 흐름 지휘, 검수 판정 보조</td><td>src/assets/agent.js<br>src/assets/review.js</td><td><a href="#IF-06">IF-06</a><br><a href="#IF-07">IF-07</a></td><td><a href="#TD-11">TD-11</a><br><a href="#TD-12">TD-12</a></td><td>tests/test-agent-boundary.js</td><td>Confirmed</td><td>AI 흐름을 브라우저가 지휘 — 심층분석 T11 서버화 대상</td></tr>
+<tr id="MOD-06" data-status="Confirmed"><td><a href="#MOD-06">MOD-06</a></td><td>교육 도메인 데이터</td><td>법정 교육 항목·교육 종류·크기 상한·법정 태그·시연 데이터</td><td>src/assets/curriculum.js<br>src/assets/edukind.js<br>src/assets/limits.js<br>src/assets/legaltag.js<br>src/assets/seed.js<br>src/assets/photo.js</td><td></td><td></td><td>tests/test-curriculum.mjs<br>tests/test-edu-kind.js<br>tests/test-legal-tag.js<br>tests/test-demo.js</td><td>Confirmed</td><td></td></tr>
+<tr id="MOD-07" data-status="Confirmed"><td><a href="#MOD-07">MOD-07</a></td><td>노동자 학습·평가 화면</td><td>홈·학습·이해도 평가</td><td>src/worker/home.js<br>src/worker/home.html<br>src/worker/learn.js<br>src/worker/learn.html<br>src/worker/quiz.js<br>src/worker/quiz.html<br>src/worker/worker.css</td><td></td><td><a href="#RSK-01">RSK-01</a><br><a href="#TD-02">TD-02</a></td><td>tests/test-quiz.js<br>tests/test-learn.js<br>tests/test-worker.js</td><td>Confirmed</td><td>quiz.js 가 점수·통과를 계산 — T02 서버 채점 대상</td></tr>
+<tr id="MOD-08" data-status="Confirmed"><td><a href="#MOD-08">MOD-08</a></td><td>노동자 신고·소통·마이 화면</td><td>익명 위험 신고, 게시판, 내 정보·언어</td><td>src/worker/report.js<br>src/worker/report.html<br>src/worker/talk.js<br>src/worker/talk.html<br>src/worker/my.js<br>src/worker/my.html</td><td><a href="#IF-13">IF-13</a></td><td><a href="#RSK-07">RSK-07</a></td><td>tests/test-worker.js</td><td>Confirmed</td><td></td></tr>
+<tr id="MOD-09" data-status="Confirmed"><td><a href="#MOD-09">MOD-09</a></td><td>담당자 설정·설비 촬영</td><td>사업장·공정·설비·노동자 등록, 설비 촬영 가이드</td><td>src/admin/setup.js<br>src/admin/setup.html<br>src/admin/scan.js<br>src/admin/scan.html</td><td><a href="#IF-14">IF-14</a></td><td></td><td>tests/test-scan.js<br>tests/test-setup-equipment.js</td><td>Confirmed</td><td>setup.js 1,361줄</td></tr>
+<tr id="MOD-10" data-status="Confirmed"><td><a href="#MOD-10">MOD-10</a></td><td>교육 제작·라이브러리</td><td>교육 편집, AI 교육 자동 생성, 문구 라이브러리·검수 판정</td><td>src/admin/content.js<br>src/admin/content.html<br>src/admin/autogen.js<br>src/admin/autogen.html<br>src/admin/library.js<br>src/admin/library.html</td><td><a href="#IF-09">IF-09</a><br><a href="#IF-10">IF-10</a><br><a href="#IF-11">IF-11</a><br><a href="#IF-12">IF-12</a><br><a href="#IF-08">IF-08</a></td><td><a href="#TD-05">TD-05</a><br><a href="#TD-06">TD-06</a></td><td>tests/test-content.js<br>tests/test-autogen.js<br>tests/test-library.js</td><td>Confirmed</td><td>content.js 1,741줄 — T10 대상</td></tr>
+<tr id="MOD-11" data-status="Confirmed"><td><a href="#MOD-11">MOD-11</a></td><td>현황·증빙</td><td>이수 현황 대시보드, 교육 증빙 출력</td><td>src/admin/dashboard.js<br>src/admin/dashboard.html<br>src/admin/proof.js<br>src/admin/proof.html<br>src/admin/admin.css</td><td></td><td></td><td>tests/test-dashboard.js<br>tests/test-proof.js</td><td>Confirmed</td><td></td></tr>
+<tr id="MOD-12" data-status="Confirmed"><td><a href="#MOD-12">MOD-12</a></td><td>오프라인 (Service Worker)</td><td>화면 파일 미리 담기, 오프라인 동작</td><td>src/sw.js</td><td></td><td></td><td>tests/test-offline.js</td><td>Confirmed</td><td></td></tr>
+<tr id="MOD-13" data-status="Confirmed"><td><a href="#MOD-13">MOD-13</a></td><td>동기화 API</td><td>기기↔서버 키 단위 동기화, 병합</td><td>api/store.mjs<br>api/_merge.mjs</td><td><a href="#IF-01">IF-01</a></td><td><a href="#TD-03">TD-03</a><br><a href="#RSK-01">RSK-01</a></td><td>tests/test-api-store.mjs</td><td>Confirmed</td><td></td></tr>
+<tr id="MOD-14" data-status="Confirmed"><td><a href="#MOD-14">MOD-14</a></td><td>인증 API·DB 연결</td><td>비밀번호 해시(scrypt)·토큰·세션, DB 연결</td><td>api/auth<br>api/_auth.mjs<br>api/_db.mjs</td><td><a href="#IF-02">IF-02</a><br><a href="#IF-03">IF-03</a><br><a href="#IF-04">IF-04</a><br><a href="#IF-05">IF-05</a></td><td></td><td>tests/test-api-auth.mjs<br>tests/test-db.mjs</td><td>Confirmed</td><td></td></tr>
+<tr id="MOD-15" data-status="Confirmed"><td><a href="#MOD-15">MOD-15</a></td><td>번역 API</td><td>문구·평가문항 번역, 역번역</td><td>api/translate.mjs<br>api/backtranslate.mjs<br>api/translate-quiz.mjs<br>api/_quiztrans.mjs<br>api/_shared.mjs</td><td><a href="#IF-06">IF-06</a><br><a href="#IF-07">IF-07</a><br><a href="#IF-08">IF-08</a></td><td><a href="#RSK-04">RSK-04</a><br><a href="#TD-12">TD-12</a></td><td>tests/test-api.mjs<br>tests/test-api-translate-quiz.mjs</td><td>Confirmed</td><td></td></tr>
+<tr id="MOD-16" data-status="Confirmed"><td><a href="#MOD-16">MOD-16</a></td><td>AI 교육 자동 생성 API</td><td>설비 리서치, 사진 위험 지점, 평가문항 생성, 참고 사진</td><td>api/research.mjs<br>api/hazards.mjs<br>api/questions.mjs<br>api/photos.mjs<br>api/_research.mjs<br>api/_hazards.mjs<br>api/_questions.mjs<br>api/_images.mjs<br>api/_official.mjs<br>api/_courses.mjs<br>api/_openai.mjs</td><td><a href="#IF-09">IF-09</a><br><a href="#IF-10">IF-10</a><br><a href="#IF-11">IF-11</a><br><a href="#IF-12">IF-12</a></td><td><a href="#RSK-05">RSK-05</a><br><a href="#TD-05">TD-05</a><br><a href="#TD-13">TD-13</a></td><td>tests/test-api-research.mjs<br>tests/test-api-hazards.mjs<br>tests/test-api-questions.mjs<br>tests/test-api-photos.mjs</td><td>Confirmed</td><td></td></tr>
+<tr id="MOD-17" data-status="Confirmed"><td><a href="#MOD-17">MOD-17</a></td><td>익명 신고 API</td><td>노동자 신고 접수, 담당자 조회</td><td>api/reports.mjs</td><td><a href="#IF-13">IF-13</a></td><td><a href="#RSK-07">RSK-07</a></td><td>tests/test-api-reports.mjs</td><td>Confirmed</td><td></td></tr>
+<tr id="MOD-18" data-status="Confirmed"><td><a href="#MOD-18">MOD-18</a></td><td>설비 촬영 사진 API</td><td>Vercel Blob(비공개) 업로드·목록·다운로드</td><td>api/scans.mjs</td><td><a href="#IF-14">IF-14</a></td><td></td><td>tests/test-api-scans.mjs</td><td>Confirmed</td><td></td></tr>
+<tr id="MOD-19" data-status="Confirmed"><td><a href="#MOD-19">MOD-19</a></td><td>DB 스키마</td><td>테이블 정의 — 변경은 마이그레이션 파일로만</td><td>db/migrations</td><td></td><td><a href="#TD-08">TD-08</a><br><a href="#TD-09">TD-09</a></td><td>tests/test-db.mjs</td><td>Confirmed</td><td></td></tr>
+<tr id="MOD-20" data-status="Confirmed"><td><a href="#MOD-20">MOD-20</a></td><td>검사</td><td>jsdom 화면 검사 + api 함수 검사, 제품 원칙 검사</td><td>tests</td><td></td><td><a href="#TD-07">TD-07</a><br><a href="#TD-17">TD-17</a><br><a href="#TD-23">TD-23</a></td><td>tests/run-all.js</td><td>Confirmed</td><td></td></tr>
+<tr id="MOD-21" data-status="Confirmed"><td><a href="#MOD-21">MOD-21</a></td><td>Engineering 도구</td><td>레지스트리 검증·추적·Guide 생성</td><td>scripts/engineering.mjs<br>engineering</td><td></td><td></td><td>tests/test-engineering.mjs</td><td>Confirmed</td><td></td></tr>
+</tbody></table>
+</section>
+<section id="s-interfaces"><h2>8. Interface Catalog · 인터페이스</h2>
+<table><thead><tr><th>ID</th><th>인터페이스</th><th>종류</th><th>모듈</th><th>인증</th><th>정본</th><th>상태</th></tr></thead><tbody>
+<tr id="IF-01" data-status="Confirmed"><td><a href="#IF-01">IF-01</a></td><td>GET·POST /api/store</td><td>http</td><td><a href="#MOD-13">MOD-13</a></td><td>Bearer 토큰</td><td>api/store.mjs</td><td>Confirmed</td></tr>
+<tr id="IF-02" data-status="Confirmed"><td><a href="#IF-02">IF-02</a></td><td>POST /api/auth/login</td><td>http</td><td><a href="#MOD-14">MOD-14</a></td><td>없음 (아이디·비밀번호)</td><td>api/auth/_login.mjs</td><td>Confirmed</td></tr>
+<tr id="IF-03" data-status="Confirmed"><td><a href="#IF-03">IF-03</a></td><td>POST /api/auth/logout</td><td>http</td><td><a href="#MOD-14">MOD-14</a></td><td>Bearer 토큰</td><td>api/auth/_logout.mjs</td><td>Confirmed</td></tr>
+<tr id="IF-04" data-status="Confirmed"><td><a href="#IF-04">IF-04</a></td><td>POST /api/auth/signup</td><td>http</td><td><a href="#MOD-14">MOD-14</a></td><td>가입 코드</td><td>api/auth/_signup.mjs</td><td>Confirmed</td></tr>
+<tr id="IF-05" data-status="Confirmed"><td><a href="#IF-05">IF-05</a></td><td>POST /api/auth/signup-workplace</td><td>http</td><td><a href="#MOD-14">MOD-14</a></td><td>없음</td><td>api/auth/_signup-workplace.mjs</td><td>Confirmed</td></tr>
+<tr id="IF-06" data-status="Confirmed"><td><a href="#IF-06">IF-06</a></td><td>POST /api/translate</td><td>http</td><td><a href="#MOD-15">MOD-15</a></td><td>공용 통과 문구 (SEC-04 개선 대상)</td><td>api/translate.mjs</td><td>Confirmed</td></tr>
+<tr id="IF-07" data-status="Confirmed"><td><a href="#IF-07">IF-07</a></td><td>POST /api/backtranslate</td><td>http</td><td><a href="#MOD-15">MOD-15</a></td><td>공용 통과 문구 (SEC-04 개선 대상)</td><td>api/backtranslate.mjs</td><td>Confirmed</td></tr>
+<tr id="IF-08" data-status="Confirmed"><td><a href="#IF-08">IF-08</a></td><td>POST /api/translate-quiz</td><td>http</td><td><a href="#MOD-15">MOD-15</a></td><td>담당자 토큰</td><td>api/translate-quiz.mjs</td><td>Confirmed</td></tr>
+<tr id="IF-09" data-status="Confirmed"><td><a href="#IF-09">IF-09</a></td><td>POST /api/research</td><td>http</td><td><a href="#MOD-16">MOD-16</a></td><td>담당자 토큰</td><td>api/research.mjs</td><td>Confirmed</td></tr>
+<tr id="IF-10" data-status="Confirmed"><td><a href="#IF-10">IF-10</a></td><td>POST /api/hazards</td><td>http</td><td><a href="#MOD-16">MOD-16</a></td><td>담당자 토큰</td><td>api/hazards.mjs</td><td>Confirmed</td></tr>
+<tr id="IF-11" data-status="Confirmed"><td><a href="#IF-11">IF-11</a></td><td>POST /api/questions</td><td>http</td><td><a href="#MOD-16">MOD-16</a></td><td>담당자 토큰</td><td>api/questions.mjs</td><td>Confirmed</td></tr>
+<tr id="IF-12" data-status="Confirmed"><td><a href="#IF-12">IF-12</a></td><td>POST /api/photos</td><td>http</td><td><a href="#MOD-16">MOD-16</a></td><td>담당자 토큰</td><td>api/photos.mjs</td><td>Confirmed</td></tr>
+<tr id="IF-13" data-status="Confirmed"><td><a href="#IF-13">IF-13</a></td><td>GET·POST /api/reports</td><td>http</td><td><a href="#MOD-17">MOD-17</a></td><td>노동자(작성)·담당자(조회) 토큰</td><td>api/reports.mjs</td><td>Confirmed</td></tr>
+<tr id="IF-14" data-status="Confirmed"><td><a href="#IF-14">IF-14</a></td><td>POST /api/scans</td><td>http</td><td><a href="#MOD-18">MOD-18</a></td><td>담당자 토큰</td><td>api/scans.mjs</td><td>Confirmed</td></tr>
+<tr id="IF-15" data-status="Confirmed"><td><a href="#IF-15">IF-15</a></td><td>Store.&lt;키&gt;.load/save/update</td><td>js</td><td><a href="#MOD-01">MOD-01</a></td><td>-</td><td>CLAUDE.md 「데이터」 표 · src/assets/store.js</td><td>Confirmed</td></tr>
+</tbody></table>
+</section>
+<section id="s-data"><h2>9. Data Model · 데이터</h2>
+<table><thead><tr><th>ID</th><th>이름</th><th>종류</th><th>정본</th><th>소유 모듈</th><th>위험·부채</th><th>상태</th><th>비고</th></tr></thead><tbody>
+<tr id="DM-01" data-status="Confirmed"><td><a href="#DM-01">DM-01</a></td><td>workplaces</td><td>table</td><td>db/migrations/001_init.sql</td><td><a href="#MOD-14">MOD-14</a></td><td></td><td>Confirmed</td><td></td></tr>
+<tr id="DM-02" data-status="Confirmed"><td><a href="#DM-02">DM-02</a></td><td>accounts</td><td>table</td><td>db/migrations/001_init.sql</td><td><a href="#MOD-14">MOD-14</a></td><td></td><td>Confirmed</td><td></td></tr>
+<tr id="DM-03" data-status="Confirmed"><td><a href="#DM-03">DM-03</a></td><td>sessions</td><td>table</td><td>db/migrations/001_init.sql</td><td><a href="#MOD-14">MOD-14</a></td><td></td><td>Confirmed</td><td></td></tr>
+<tr id="DM-04" data-status="Confirmed"><td><a href="#DM-04">DM-04</a></td><td>docs (키별 JSONB — setup·courses·progress·posts·orders 등)</td><td>table</td><td>db/migrations/001_init.sql</td><td><a href="#MOD-13">MOD-13</a></td><td><a href="#TD-03">TD-03</a><br><a href="#TD-08">TD-08</a><br><a href="#TD-09">TD-09</a></td><td>Confirmed</td><td></td></tr>
+<tr id="DM-05" data-status="Inferred"><td><a href="#DM-05">DM-05</a></td><td>library</td><td>table</td><td>db/migrations/001_init.sql</td><td><a href="#MOD-13">MOD-13</a></td><td></td><td>Inferred</td><td></td></tr>
+<tr id="DM-06" data-status="Confirmed"><td><a href="#DM-06">DM-06</a></td><td>reports</td><td>table</td><td>db/migrations/001_init.sql</td><td><a href="#MOD-17">MOD-17</a></td><td><a href="#RSK-07">RSK-07</a></td><td>Confirmed</td><td></td></tr>
+<tr id="DM-07" data-status="Confirmed"><td><a href="#DM-07">DM-07</a></td><td>audit</td><td>table</td><td>db/migrations/001_init.sql</td><td><a href="#MOD-14">MOD-14</a></td><td><a href="#RSK-06">RSK-06</a></td><td>Confirmed</td><td>정의만 있고 주요 API 가 쓰지 않음 (SEC-06)</td></tr>
+<tr id="DM-08" data-status="Inferred"><td><a href="#DM-08">DM-08</a></td><td>ai_usage</td><td>table</td><td>db/migrations/001_init.sql</td><td><a href="#MOD-15">MOD-15</a></td><td></td><td>Inferred</td><td></td></tr>
+<tr id="DM-09" data-status="Inferred"><td><a href="#DM-09">DM-09</a></td><td>ai_usage_bucket</td><td>table</td><td>db/migrations/001_init.sql</td><td><a href="#MOD-15">MOD-15</a></td><td></td><td>Inferred</td><td></td></tr>
+<tr id="DM-10" data-status="Confirmed"><td><a href="#DM-10">DM-10</a></td><td>브라우저 Store 10개 키 (accounts·session·setup·library·courses·progress·reports·posts·prefs·orders)</td><td>localStorage</td><td>src/assets/store.js</td><td><a href="#MOD-01">MOD-01</a></td><td><a href="#RSK-02">RSK-02</a><br><a href="#RSK-03">RSK-03</a></td><td>Confirmed</td><td></td></tr>
+</tbody></table>
+</section>
+<section id="s-decisions"><h2>10. Architecture Decisions · 설계 결정</h2>
+<p>정본: <code>docs/documentations/00_개발컨벤션/C06_결정기록.md</code> — 결정 <b>41</b>개 (D-057 가 최신). 미해결 결정 목록 필드는 <span class="undef">미정의</span>.</p>
+</section>
+<section id="s-eng-agents"><h2>11. Engineering Agent Catalog</h2>
+<table><thead><tr><th>ID</th><th>Agent</th><th>책임</th><th>권한</th><th>입력</th><th>출력</th><th>Skill</th><th>상태</th></tr></thead><tbody>
+<tr id="EA-01" data-status="Active"><td><a href="#EA-01">EA-01</a></td><td>Engineering Orchestrator</td><td>작업 분류 및 전체 업무 조정</td><td>읽기 · 작업 브랜치 쓰기</td><td>사용자 요청</td><td>작업 유형·위험도·Skill 선택</td><td><a href="#SK-01">SK-01</a><br><a href="#SK-06">SK-06</a></td><td>Active</td></tr>
+<tr id="EA-02" data-status="Active"><td><a href="#EA-02">EA-02</a></td><td>Requirement Agent</td><td>요구사항 분석 및 정제</td><td>docs 쓰기</td><td>요청·PRD</td><td>D04 US 초안</td><td><a href="#SK-04">SK-04</a></td><td>Active</td></tr>
+<tr id="EA-03" data-status="Active"><td><a href="#EA-03">EA-03</a></td><td>Repository Analysis Agent</td><td>기존 프로젝트 분석</td><td>읽기만</td><td>저장소</td><td>레지스트리 갱신안</td><td><a href="#SK-03">SK-03</a></td><td>Active</td></tr>
+<tr id="EA-04" data-status="Active"><td><a href="#EA-04">EA-04</a></td><td>Architecture Agent</td><td>구조 및 모듈화 설계</td><td>docs·engineering 쓰기</td><td>US·MOD</td><td>C06 ADR 초안</td><td><a href="#SK-05">SK-05</a></td><td>Active</td></tr>
+<tr id="EA-05" data-status="Active"><td><a href="#EA-05">EA-05</a></td><td>Design Agent</td><td>상세 설계 및 Interface</td><td>docs·engineering 쓰기</td><td>ADR</td><td>IF·DM 갱신</td><td><a href="#SK-05">SK-05</a></td><td>Active</td></tr>
+<tr id="EA-06" data-status="Active"><td><a href="#EA-06">EA-06</a></td><td>Implementation Agent</td><td>코드 구현</td><td>작업 브랜치 쓰기 · PR 생성 (머지 불가)</td><td>영향 분석</td><td>PR</td><td><a href="#SK-07">SK-07</a></td><td>Active</td></tr>
+<tr id="EA-07" data-status="Active"><td><a href="#EA-07">EA-07</a></td><td>Refactoring Agent</td><td>기존 기능 보존 기반 구조 개선</td><td>작업 브랜치 쓰기</td><td>TD·Characterization Test</td><td>PR</td><td><a href="#SK-08">SK-08</a></td><td>Active</td></tr>
+<tr id="EA-08" data-status="Active"><td><a href="#EA-08">EA-08</a></td><td>Code Review Agent</td><td>코드 및 구조 검토</td><td>읽기 · PR 코멘트</td><td>PR diff</td><td>검토 의견</td><td><a href="#SK-09">SK-09</a></td><td>Active</td></tr>
+<tr id="EA-09" data-status="Active"><td><a href="#EA-09">EA-09</a></td><td>Test Agent</td><td>테스트 및 검증</td><td>tests 쓰기</td><td>PR</td><td>테스트·결과</td><td><a href="#SK-09">SK-09</a></td><td>Active</td></tr>
+<tr id="EA-10" data-status="Active"><td><a href="#EA-10">EA-10</a></td><td>Security Agent</td><td>보안 및 개인정보 검토</td><td>읽기 · PR 코멘트</td><td>PR (Level 5)</td><td>RSK 갱신</td><td><a href="#SK-09">SK-09</a><br><a href="#SK-11">SK-11</a></td><td>Active</td></tr>
+<tr id="EA-11" data-status="Active"><td><a href="#EA-11">EA-11</a></td><td>Safety Agent</td><td>산업 안전 및 AI 출력 위험 검토</td><td>읽기 · PR 코멘트</td><td>AI 관련 PR</td><td><a href="#POL-09">POL-09</a> 점검 결과</td><td><a href="#SK-09">SK-09</a><br><a href="#SK-11">SK-11</a></td><td>Active</td></tr>
+<tr id="EA-12" data-status="Active"><td><a href="#EA-12">EA-12</a></td><td>Compliance Agent</td><td>국제 표준 및 규제 검토</td><td>engineering 쓰기</td><td>standards.json</td><td>수준 평가 (증적 기반)</td><td><a href="#SK-11">SK-11</a></td><td>Active</td></tr>
+<tr id="EA-13" data-status="Active"><td><a href="#EA-13">EA-13</a></td><td>Documentation Agent</td><td>정본 및 Guide 관리</td><td>docs·engineering 쓰기</td><td>변경</td><td>Guide 재생성</td><td><a href="#SK-12">SK-12</a><br><a href="#SK-10">SK-10</a></td><td>Active</td></tr>
+<tr id="EA-14" data-status="Active"><td><a href="#EA-14">EA-14</a></td><td>DevOps Agent</td><td>CI/CD 및 배포</td><td>.github 쓰기 · 배포는 사용자 OK 후</td><td>release PR</td><td>배포 확인</td><td><a href="#SK-09">SK-09</a></td><td>Active</td></tr>
+<tr id="EA-15" data-status="Active"><td><a href="#EA-15">EA-15</a></td><td>Operation Agent</td><td>운영 및 장애 분석</td><td>읽기</td><td>INC</td><td>원인·조치 기록</td><td><a href="#SK-10">SK-10</a></td><td>Active</td></tr>
+<tr id="EA-16" data-status="Active"><td><a href="#EA-16">EA-16</a></td><td>Configuration Agent</td><td>버전 및 Lifecycle 추적</td><td>engineering 쓰기</td><td>레지스트리</td><td>trace 결과</td><td><a href="#SK-10">SK-10</a></td><td>Active</td></tr>
+</tbody></table>
+</section>
+<section id="s-product-agents"><h2>12. Product Agent Catalog</h2>
+<table><thead><tr><th>ID</th><th>Agent</th><th>역할</th><th>상태</th><th>현재 구현</th><th>모델</th><th>사람 승인</th></tr></thead><tbody>
+<tr id="AGT-01" data-status="Implemented"><td><a href="#AGT-01">AGT-01</a></td><td>Education Agent</td><td>안전교육 콘텐츠 제공</td><td>Implemented</td><td>src/worker/learn.js (AI 없음, 규칙 기반)</td><td>-</td><td>교육 발급은 담당자</td></tr>
+<tr id="AGT-02" data-status="Implemented"><td><a href="#AGT-02">AGT-02</a></td><td>Translation Agent</td><td>다국어 번역</td><td>Implemented</td><td>api/translate.mjs · api/translate-quiz.mjs</td><td>Gemini/OpenAI (환경변수 선택)</td><td>운영자 검수 (<a href="#POL-09">POL-09</a>)</td></tr>
+<tr id="AGT-03" data-status="Implemented"><td><a href="#AGT-03">AGT-03</a></td><td>Translation Verification Agent</td><td>번역 의미 및 안전 용어 검증</td><td>Implemented</td><td>api/backtranslate.mjs + src/assets/agent.js (역번역 대조)</td><td>Gemini/OpenAI</td><td>운영자 판정</td></tr>
+<tr id="AGT-04" data-status="Implemented"><td><a href="#AGT-04">AGT-04</a></td><td>Content Generation Agent</td><td>교육 콘텐츠 생성</td><td>Implemented</td><td>api/research.mjs · api/questions.mjs</td><td>Gemini/OpenAI</td><td>담당자 검토 표시 (AI 작성 문항)</td></tr>
+<tr id="AGT-05" data-status="Candidate"><td><a href="#AGT-05">AGT-05</a></td><td>Safety Knowledge Agent</td><td>안전 관련 지식 검색 및 근거 제공</td><td>Candidate</td><td></td><td></td><td></td></tr>
+<tr id="AGT-06" data-status="Implemented"><td><a href="#AGT-06">AGT-06</a></td><td>Risk Assessment Support Agent</td><td>작업별 위험 요소 분석 지원</td><td>Implemented</td><td>api/hazards.mjs (사진 위험 지점 제안)</td><td>Gemini/OpenAI vision</td><td>담당자 확인</td></tr>
+<tr id="AGT-07" data-status="Implemented"><td><a href="#AGT-07">AGT-07</a></td><td>Understanding Evaluation Agent</td><td>교육 이해도 평가</td><td>Implemented</td><td>src/worker/quiz.js (규칙 기반 채점 — 서버 재채점은 <a href="#TD-02">TD-02</a>)</td><td>-</td><td></td></tr>
+<tr id="AGT-08" data-status="Candidate"><td><a href="#AGT-08">AGT-08</a></td><td>Personalization Agent</td><td>사용자별 맞춤 교육</td><td>Candidate</td><td></td><td></td><td></td></tr>
+<tr id="AGT-09" data-status="Candidate"><td><a href="#AGT-09">AGT-09</a></td><td>Compliance Support Agent</td><td>기업의 교육 및 안전관리 지원</td><td>Candidate</td><td></td><td></td><td></td></tr>
+<tr id="AGT-10" data-status="Candidate"><td><a href="#AGT-10">AGT-10</a></td><td>Enterprise Assistant Agent</td><td>기업 관리자 업무 지원</td><td>Candidate</td><td></td><td></td><td></td></tr>
+<tr id="AGT-11" data-status="Candidate"><td><a href="#AGT-11">AGT-11</a></td><td>Reporting Agent</td><td>교육 및 안전관리 현황 분석</td><td>Candidate</td><td>현재는 src/admin/dashboard.js 집계 (AI 없음)</td><td></td><td></td></tr>
+</tbody></table><h3>공통 기능 현황</h3><table><thead><tr><th>영역</th><th>현재</th></tr></thead><tbody>
+<tr id="" data-status=""><td>modelProviderAbstraction</td><td>api/_shared.mjs · api/_openai.mjs (공급사 선택)</td></tr>
+<tr id="" data-status=""><td>guardrails</td><td>api/_research.mjs·_hazards.mjs 모델 출력 거르기</td></tr>
+<tr id="" data-status=""><td>humanApproval</td><td><a href="#POL-09">POL-09</a></td></tr>
+<tr id="" data-status=""><td>auditLogging</td><td>미구현 (<a href="#TD-16">TD-16</a>)</td></tr>
+<tr id="" data-status=""><td>agentEvaluation</td><td>scripts/measure-ai.mjs · measure-hazards.mjs (<a href="#QG-14">QG-14</a>)</td></tr>
+<tr id="" data-status=""><td>promptManagement</td><td>각 api/_*.mjs 상수 — 버전 관리 미흡</td></tr>
+<tr id="" data-status=""><td>knowledgeRetrieval</td><td>api/_official.mjs (사람이 확인한 공식 문서 목록)</td></tr>
+</tbody></table>
+</section>
+<section id="s-skills"><h2>13. Engineering Skill Catalog</h2>
+<table><thead><tr><th>ID</th><th>Skill</th><th>위치</th><th>단계</th><th>관련 Skill</th></tr></thead><tbody>
+<tr id="SK-01" data-status=""><td><a href="#SK-01">SK-01</a></td><td>project-governance</td><td>.claude/skills/project-governance/SKILL.md</td><td><a href="#L00">L00</a><br><a href="#L01">L01</a></td><td><a href="#SK-06">SK-06</a><br><a href="#SK-10">SK-10</a></td></tr>
+<tr id="SK-02" data-status=""><td><a href="#SK-02">SK-02</a></td><td>project-initialization</td><td>.claude/skills/project-initialization/SKILL.md</td><td><a href="#L00">L00</a></td><td><a href="#SK-01">SK-01</a><br><a href="#SK-03">SK-03</a></td></tr>
+<tr id="SK-03" data-status=""><td><a href="#SK-03">SK-03</a></td><td>repository-analysis</td><td>.claude/skills/repository-analysis/SKILL.md</td><td><a href="#L01">L01</a></td><td><a href="#SK-06">SK-06</a><br><a href="#SK-10">SK-10</a></td></tr>
+<tr id="SK-04" data-status=""><td><a href="#SK-04">SK-04</a></td><td>requirements-engineering</td><td>.claude/skills/requirements-engineering/SKILL.md</td><td><a href="#L02">L02</a></td><td><a href="#SK-05">SK-05</a><br><a href="#SK-10">SK-10</a></td></tr>
+<tr id="SK-05" data-status=""><td><a href="#SK-05">SK-05</a></td><td>architecture-design</td><td>.claude/skills/architecture-design/SKILL.md</td><td><a href="#L03">L03</a><br><a href="#L04">L04</a></td><td><a href="#SK-04">SK-04</a><br><a href="#SK-06">SK-06</a></td></tr>
+<tr id="SK-06" data-status=""><td><a href="#SK-06">SK-06</a></td><td>change-impact-analysis</td><td>.claude/skills/change-impact-analysis/SKILL.md</td><td><a href="#L04">L04</a><br><a href="#L05">L05</a><br><a href="#L09">L09</a></td><td><a href="#SK-07">SK-07</a><br><a href="#SK-08">SK-08</a></td></tr>
+<tr id="SK-07" data-status=""><td><a href="#SK-07">SK-07</a></td><td>implementation-engineering</td><td>.claude/skills/implementation-engineering/SKILL.md</td><td><a href="#L05">L05</a></td><td><a href="#SK-06">SK-06</a><br><a href="#SK-09">SK-09</a><br><a href="#SK-10">SK-10</a></td></tr>
+<tr id="SK-08" data-status=""><td><a href="#SK-08">SK-08</a></td><td>safe-refactoring</td><td>.claude/skills/safe-refactoring/SKILL.md</td><td><a href="#L05">L05</a><br><a href="#L09">L09</a></td><td><a href="#SK-06">SK-06</a><br><a href="#SK-09">SK-09</a></td></tr>
+<tr id="SK-09" data-status=""><td><a href="#SK-09">SK-09</a></td><td>verification-quality</td><td>.claude/skills/verification-quality/SKILL.md</td><td><a href="#L06">L06</a><br><a href="#L07">L07</a></td><td><a href="#SK-07">SK-07</a><br><a href="#SK-10">SK-10</a></td></tr>
+<tr id="SK-10" data-status=""><td><a href="#SK-10">SK-10</a></td><td>lifecycle-traceability</td><td>.claude/skills/lifecycle-traceability/SKILL.md</td><td><a href="#L07">L07</a><br><a href="#L08">L08</a><br><a href="#L10">L10</a></td><td><a href="#SK-12">SK-12</a></td></tr>
+<tr id="SK-11" data-status=""><td><a href="#SK-11">SK-11</a></td><td>standards-compliance</td><td>.claude/skills/standards-compliance/SKILL.md</td><td><a href="#L03">L03</a><br><a href="#L06">L06</a></td><td><a href="#SK-09">SK-09</a></td></tr>
+<tr id="SK-12" data-status=""><td><a href="#SK-12">SK-12</a></td><td>engineering-guide-management</td><td>.claude/skills/engineering-guide-management/SKILL.md</td><td><a href="#L06">L06</a><br><a href="#L07">L07</a></td><td><a href="#SK-10">SK-10</a></td></tr>
+</tbody></table>
+</section>
+<section id="s-traceability"><h2>14. Traceability · 추적</h2>
+<p>검사 결과: 오류 <b>0</b> · 경고 <b>0</b></p><h3>위험·부채 → 모듈 → 테스트</h3><table><thead><tr><th>ID</th><th>항목</th><th>모듈</th><th>관련 테스트</th></tr></thead><tbody>
+<tr id="RSK-01" data-status=""><td><a href="#RSK-01">RSK-01</a></td><td>교육 이수 결과 위변조 가능 (SEC-01)</td><td><a href="#MOD-07">MOD-07</a><br><a href="#MOD-13">MOD-13</a></td><td>tests/test-quiz.js<br>tests/test-learn.js<br>tests/test-worker.js<br>tests/test-api-store.mjs</td></tr>
+<tr id="RSK-02" data-status=""><td><a href="#RSK-02">RSK-02</a></td><td>로컬 계정 비밀번호 평문 저장 (SEC-02)</td><td><a href="#MOD-02">MOD-02</a><br><a href="#MOD-01">MOD-01</a></td><td>tests/test-auth-client.js<br>tests/test-auth-local.js<br>tests/test-sync-client.js<br>tests/test-offline.js</td></tr>
+<tr id="RSK-03" data-status=""><td><a href="#RSK-03">RSK-03</a></td><td>사업장·사용자 전환 시 로컬 데이터 격리 미흡 (SEC-03)</td><td><a href="#MOD-01">MOD-01</a><br><a href="#MOD-02">MOD-02</a></td><td>tests/test-sync-client.js<br>tests/test-offline.js<br>tests/test-auth-client.js<br>tests/test-auth-local.js</td></tr>
+<tr id="RSK-04" data-status=""><td><a href="#RSK-04">RSK-04</a></td><td>AI API 접근 권한 관리 불일치 — 번역·역번역은 공용 통과 문구 (SEC-04)</td><td><a href="#MOD-15">MOD-15</a></td><td>tests/test-api.mjs<br>tests/test-api-translate-quiz.mjs</td></tr>
+<tr id="RSK-05" data-status=""><td><a href="#RSK-05">RSK-05</a></td><td>외부 웹 자료 수집 SSRF 방어 보강 필요 (SEC-05)</td><td><a href="#MOD-16">MOD-16</a></td><td>tests/test-api-research.mjs<br>tests/test-api-hazards.mjs<br>tests/test-api-questions.mjs<br>tests/test-api-photos.mjs</td></tr>
+<tr id="RSK-06" data-status=""><td><a href="#RSK-06">RSK-06</a></td><td>교육 승인·감사 기록 관리 부족 — audit 테이블 미사용 (SEC-06)</td><td><a href="#MOD-13">MOD-13</a><br><a href="#MOD-19">MOD-19</a></td><td>tests/test-api-store.mjs<br>tests/test-db.mjs</td></tr>
+<tr id="RSK-07" data-status=""><td><a href="#RSK-07">RSK-07</a></td><td>위험 신고 상태·생성 시각을 클라이언트가 정함 (SEC-07)</td><td><a href="#MOD-17">MOD-17</a></td><td>tests/test-api-reports.mjs</td></tr>
+<tr id="TD-01" data-status=""><td><a href="#TD-01">TD-01</a></td><td>시연 모드와 실제 운영 모드 분리</td><td><a href="#MOD-02">MOD-02</a><br><a href="#MOD-01">MOD-01</a></td><td>tests/test-auth-client.js<br>tests/test-auth-local.js<br>tests/test-sync-client.js<br>tests/test-offline.js</td></tr>
+<tr id="TD-02" data-status=""><td><a href="#TD-02">TD-02</a></td><td>서버 기반 교육 결과 채점·검증</td><td><a href="#MOD-07">MOD-07</a><br><a href="#MOD-13">MOD-13</a></td><td>tests/test-quiz.js<br>tests/test-learn.js<br>tests/test-worker.js<br>tests/test-api-store.mjs</td></tr>
+<tr id="TD-03" data-status=""><td><a href="#TD-03">TD-03</a></td><td>DB 동시성·Version 충돌 처리 (조회→병합→저장 비원자)</td><td><a href="#MOD-13">MOD-13</a></td><td>tests/test-api-store.mjs</td></tr>
+<tr id="TD-04" data-status=""><td><a href="#TD-04">TD-04</a></td><td>사용자·사업장별 로컬 데이터 격리</td><td><a href="#MOD-01">MOD-01</a><br><a href="#MOD-02">MOD-02</a></td><td>tests/test-sync-client.js<br>tests/test-offline.js<br>tests/test-auth-client.js<br>tests/test-auth-local.js</td></tr>
+<tr id="TD-05" data-status=""><td><a href="#TD-05">TD-05</a></td><td>AI 생성 교육의 서버 발급 승인 검증</td><td><a href="#MOD-10">MOD-10</a><br><a href="#MOD-13">MOD-13</a><br><a href="#MOD-16">MOD-16</a></td><td>tests/test-content.js<br>tests/test-autogen.js<br>tests/test-library.js<br>tests/test-api-store.mjs<br>tests/test-api-research.mjs<br>tests/test-api-hazards.mjs<br>tests/test-api-questions.mjs<br>tests/test-api-photos.mjs</td></tr>
+<tr id="TD-07" data-status=""><td><a href="#TD-07">TD-07</a></td><td>신규 개발 환경에서 테스트 재현 (jsdom 저장소 밖)</td><td><a href="#MOD-20">MOD-20</a></td><td>tests/run-all.js</td></tr>
+<tr id="TD-08" data-status=""><td><a href="#TD-08">TD-08</a></td><td>업무 Entity와 관계형 DB 설계</td><td><a href="#MOD-19">MOD-19</a></td><td>tests/test-db.mjs</td></tr>
+<tr id="TD-09" data-status=""><td><a href="#TD-09">TD-09</a></td><td>문항 버전과 응시 이력 분리</td><td><a href="#MOD-19">MOD-19</a></td><td>tests/test-db.mjs</td></tr>
+<tr id="TD-10" data-status=""><td><a href="#TD-10">TD-10</a></td><td>Store와 대형 화면 모듈 리팩터링</td><td><a href="#MOD-01">MOD-01</a><br><a href="#MOD-10">MOD-10</a><br><a href="#MOD-09">MOD-09</a></td><td>tests/test-sync-client.js<br>tests/test-offline.js<br>tests/test-content.js<br>tests/test-autogen.js<br>tests/test-library.js<br>tests/test-scan.js<br>tests/test-setup-equipment.js</td></tr>
+<tr id="TD-11" data-status=""><td><a href="#TD-11">TD-11</a></td><td>AI Workflow 서버 실행 구조</td><td><a href="#MOD-05">MOD-05</a></td><td>tests/test-agent-boundary.js</td></tr>
+<tr id="TD-12" data-status=""><td><a href="#TD-12">TD-12</a></td><td>의미 기반 번역 검증 (Action·Target·Condition·Modality·Sequence)</td><td><a href="#MOD-05">MOD-05</a><br><a href="#MOD-15">MOD-15</a></td><td>tests/test-agent-boundary.js<br>tests/test-api.mjs<br>tests/test-api-translate-quiz.mjs</td></tr>
+<tr id="TD-13" data-status=""><td><a href="#TD-13">TD-13</a></td><td>설비·작업별 Context Model</td><td><a href="#MOD-16">MOD-16</a></td><td>tests/test-api-research.mjs<br>tests/test-api-hazards.mjs<br>tests/test-api-questions.mjs<br>tests/test-api-photos.mjs</td></tr>
+<tr id="TD-14" data-status=""><td><a href="#TD-14">TD-14</a></td><td>AI API 접근 권한 계정 기반 통합</td><td><a href="#MOD-15">MOD-15</a></td><td>tests/test-api.mjs<br>tests/test-api-translate-quiz.mjs</td></tr>
+<tr id="TD-15" data-status=""><td><a href="#TD-15">TD-15</a></td><td>외부 URL 수집 보안 강화</td><td><a href="#MOD-16">MOD-16</a></td><td>tests/test-api-research.mjs<br>tests/test-api-hazards.mjs<br>tests/test-api-questions.mjs<br>tests/test-api-photos.mjs</td></tr>
+<tr id="TD-16" data-status=""><td><a href="#TD-16">TD-16</a></td><td>감사 로그·운영 모니터링</td><td><a href="#MOD-13">MOD-13</a><br><a href="#MOD-19">MOD-19</a></td><td>tests/test-api-store.mjs<br>tests/test-db.mjs</td></tr>
+<tr id="TD-17" data-status=""><td><a href="#TD-17">TD-17</a></td><td>실제 DB 동시성·통합 테스트 (지금은 Mock SQL)</td><td><a href="#MOD-20">MOD-20</a></td><td>tests/run-all.js</td></tr>
+<tr id="TD-23" data-status=""><td><a href="#TD-23">TD-23</a></td><td>test-api-auth.mjs 가 전체 실행에서 가끔 실패 (단독 실행은 통과)</td><td><a href="#MOD-20">MOD-20</a></td><td>tests/run-all.js</td></tr>
+</tbody></table>
+</section>
+<section id="s-standards"><h2>15. International Standards · 국제 표준</h2>
+<p class="note">수준은 내부 관리 수준이며 인증 등급이 아닙니다. 표준 원문을 확인하지 않아 판(edition)은 모두 검증 필요입니다.</p><table><thead><tr><th>ID</th><th>표준</th><th>영역</th><th>적용성</th><th>판</th><th>수준</th><th>구분</th></tr></thead><tbody>
+<tr id="STD-01" data-status="L1"><td><a href="#STD-01">STD-01</a></td><td>ISO/IEC/IEEE 12207</td><td>Software Lifecycle</td><td>참고 — engineering/lifecycle.json 구성 근거</td><td>Verification Required</td><td>L1</td><td>process</td></tr>
+<tr id="STD-02" data-status="L0"><td><a href="#STD-02">STD-02</a></td><td>ISO/IEC/IEEE 15288</td><td>System Lifecycle</td><td>낮음 — 소프트웨어 단독 제품</td><td>Verification Required</td><td>L0</td><td>process</td></tr>
+<tr id="STD-03" data-status="L1"><td><a href="#STD-03">STD-03</a></td><td>ISO/IEC/IEEE 29148</td><td>Requirements Engineering</td><td>참고 — D04 스토리·수용 기준</td><td>Verification Required</td><td>L1</td><td>process</td></tr>
+<tr id="STD-04" data-status="L1"><td><a href="#STD-04">STD-04</a></td><td>ISO/IEC/IEEE 42010</td><td>Architecture Description</td><td>참고 — A02·D03</td><td>Verification Required</td><td>L1</td><td>process</td></tr>
+<tr id="STD-05" data-status="L1"><td><a href="#STD-05">STD-05</a></td><td>ISO/IEC/IEEE 15289</td><td>Lifecycle Documentation</td><td>참고 — C03 문서 체계</td><td>Verification Required</td><td>L1</td><td>process</td></tr>
+<tr id="STD-06" data-status="L1"><td><a href="#STD-06">STD-06</a></td><td>ISO/IEC 25010</td><td>Software Product Quality</td><td>높음 — 비기능 요구 분류</td><td>Verification Required</td><td>L1</td><td>product</td></tr>
+<tr id="STD-07" data-status="L1"><td><a href="#STD-07">STD-07</a></td><td>ISO/IEC/IEEE 29119</td><td>Software Testing</td><td>참고 — D07 시험결과</td><td>Verification Required</td><td>L1</td><td>process</td></tr>
+<tr id="STD-08" data-status="L0"><td><a href="#STD-08">STD-08</a></td><td>ISO 9001</td><td>Quality Management</td><td>조직 인증 — 제품 기술 요구 아님</td><td>Verification Required</td><td>L0</td><td>organization</td></tr>
+<tr id="STD-09" data-status="L1"><td><a href="#STD-09">STD-09</a></td><td>ISO 45001</td><td>Occupational Health and Safety Management</td><td>고객 사업장의 경영시스템 — 제품은 교육 기록 제공으로 지원만 가능</td><td>Verification Required</td><td>L1</td><td>organization</td></tr>
+<tr id="STD-10" data-status="L1"><td><a href="#STD-10">STD-10</a></td><td>ISO 31000</td><td>Risk Management</td><td>참고 — risks.json</td><td>Verification Required</td><td>L1</td><td>process</td></tr>
+<tr id="STD-11" data-status="L1"><td><a href="#STD-11">STD-11</a></td><td>ISO/IEC 27001</td><td>Information Security</td><td>조직 인증 — 보안 통제는 제품에 일부 반영</td><td>Verification Required</td><td>L1</td><td>organization</td></tr>
+<tr id="STD-12" data-status="L1"><td><a href="#STD-12">STD-12</a></td><td>ISO/IEC 27701</td><td>Privacy Information Management</td><td>중간 — 노동자 개인정보</td><td>Verification Required</td><td>L1</td><td>organization</td></tr>
+<tr id="STD-13" data-status="L1"><td><a href="#STD-13">STD-13</a></td><td>ISO/IEC 42001</td><td>AI Management System</td><td>조직 인증 — AI 사용 정책은 <a href="#POL-09">POL-09</a> 로 일부</td><td>Verification Required</td><td>L1</td><td>organization</td></tr>
+<tr id="STD-14" data-status="L1"><td><a href="#STD-14">STD-14</a></td><td>ISO/IEC 23894</td><td>AI Risk Management</td><td>높음 — AI 출력 위험</td><td>Verification Required</td><td>L1</td><td>process</td></tr>
+<tr id="STD-15" data-status="L0"><td><a href="#STD-15">STD-15</a></td><td>ISO/IEC 5338</td><td>AI System Lifecycle</td><td>중간</td><td>Verification Required</td><td>L0</td><td>process</td></tr>
+<tr id="STD-16" data-status="L0"><td><a href="#STD-16">STD-16</a></td><td>ISO/IEC 25059</td><td>AI System Quality</td><td>중간</td><td>Verification Required</td><td>L0</td><td>product</td></tr>
+<tr id="STD-17" data-status="L1"><td><a href="#STD-17">STD-17</a></td><td>ISO 17100</td><td>Translation Services</td><td>참고 — 사람 검수 번역 서비스 기준, 제품은 AI 번역 + 사람 검수</td><td>Verification Required</td><td>L1</td><td>process</td></tr>
+<tr id="STD-18" data-status="L1"><td><a href="#STD-18">STD-18</a></td><td>ISO 18587</td><td>Machine Translation Post-editing</td><td>높음 — AI 번역 후 사람 검수 흐름</td><td>Verification Required</td><td>L1</td><td>process</td></tr>
+<tr id="STD-19" data-status="L1"><td><a href="#STD-19">STD-19</a></td><td>ISO 7010</td><td>Safety Signs</td><td>중간 — 픽토그램</td><td>Verification Required</td><td>L1</td><td>product</td></tr>
+<tr id="STD-20" data-status="L1"><td><a href="#STD-20">STD-20</a></td><td>ISO 3864 Series</td><td>Safety Symbols and Colours</td><td>중간 — 색·기호</td><td>Verification Required</td><td>L1</td><td>product</td></tr>
+<tr id="STD-21" data-status="L0"><td><a href="#STD-21">STD-21</a></td><td>IEC 62443 Series</td><td>Industrial Cybersecurity</td><td>낮음 — OT 연동 없음. 연동 범위가 생기면 다시 판단</td><td>Verification Required</td><td>L0</td><td>product</td></tr>
+<tr id="STD-22" data-status="L1"><td><a href="#STD-22">STD-22</a></td><td>WCAG</td><td>Accessibility</td><td>높음 — 문해력 비전제·음성 병행</td><td>Verification Required</td><td>L1</td><td>product</td></tr>
+</tbody></table>
+</section>
+<section id="s-compliance"><h2>16. Compliance Assessment · 통제</h2>
+<table><thead><tr><th>ID</th><th>통제</th><th>관련 표준</th><th>정책</th><th>수준</th><th>증적(테스트)</th></tr></thead><tbody>
+<tr id="CTRL-01" data-status="L2"><td><a href="#CTRL-01">CTRL-01</a></td><td>AI 출력은 사람 승인 전 waiting</td><td><a href="#STD-14">STD-14</a><br><a href="#STD-18">STD-18</a></td><td><a href="#POL-09">POL-09-R1</a></td><td>L2</td><td>tests/test-agent-boundary.js</td></tr>
+<tr id="CTRL-02" data-status="L2"><td><a href="#CTRL-02">CTRL-02</a></td><td>검수 완료 문구만 안전 지시로 사용</td><td><a href="#STD-18">STD-18</a></td><td><a href="#POL-09">POL-09-R2</a></td><td>L2</td><td>tests/test-library.js</td></tr>
+<tr id="CTRL-03" data-status="L2"><td><a href="#CTRL-03">CTRL-03</a></td><td>위험 신고 익명성 — 신고자 식별값 저장 금지</td><td><a href="#STD-12">STD-12</a></td><td><a href="#POL-08">POL-08</a></td><td>L2</td><td>tests/test-api-reports.mjs</td></tr>
+<tr id="CTRL-04" data-status="L2"><td><a href="#CTRL-04">CTRL-04</a></td><td>비밀값을 코드·문서에 쓰지 않음</td><td><a href="#STD-11">STD-11</a></td><td><a href="#POL-07">POL-07-R4</a></td><td>L2</td><td>tests/test-no-secrets.mjs</td></tr>
+<tr id="CTRL-05" data-status="L2"><td><a href="#CTRL-05">CTRL-05</a></td><td>색만으로 상태를 구분하지 않음 · 터치 60px · 음성 병행</td><td><a href="#STD-22">STD-22</a></td><td><a href="#POL-03">POL-03</a></td><td>L2</td><td>tests/test-icons.js<br>tests/test-voice.js</td></tr>
+<tr id="CTRL-06" data-status="L2"><td><a href="#CTRL-06">CTRL-06</a></td><td>증빙에 '면책' 표현 금지</td><td></td><td><a href="#POL-09">POL-09-R6</a></td><td>L2</td><td>tests/test-proof.js</td></tr>
+</tbody></table>
+</section>
+<section id="s-quality"><h2>17. Quality &amp; Test · 품질</h2>
+<table><thead><tr><th>ID</th><th>Gate</th><th>방식</th><th>적용 조건</th><th>도구</th><th>통과 조건</th><th>실패 시</th></tr></thead><tbody>
+<tr id="QG-01" data-status="auto"><td><a href="#QG-01">QG-01</a></td><td>Directory Structure</td><td>auto</td><td>모든 PR</td><td>scripts/engineering.mjs check</td><td>현재 구조로 적힌 폴더가 모두 존재</td><td>structure.json 또는 폴더를 고친다</td></tr>
+<tr id="QG-02" data-status="manual"><td><a href="#QG-02">QG-02</a></td><td>File Creation Policy</td><td>manual</td><td>새 파일이 생기는 PR</td><td>.github/pull_request_template.md</td><td>PR 에 새 파일 생성 근거(기존 재사용 불가 이유)</td><td>기존 모듈에 합친다</td></tr>
+<tr id="QG-03" data-status="planned"><td><a href="#QG-03">QG-03</a></td><td>Duplicate Code</td><td>planned</td><td>Level 3 이상</td><td>없음 (<a href="#PH-2">PH-2</a> 에서 검토)</td><td>-</td><td>-</td></tr>
+<tr id="QG-04" data-status="auto"><td><a href="#QG-04">QG-04</a></td><td>Module Dependency</td><td>auto</td><td>모든 PR</td><td>scripts/engineering.mjs check</td><td>없는 MOD 참조 0 · 순환 의존 0</td><td>레지스트리 수정</td></tr>
+<tr id="QG-05" data-status="auto"><td><a href="#QG-05">QG-05</a></td><td>Code Quality</td><td>auto</td><td>모든 PR</td><td>tests/run-all.js</td><td>run-all 전부 통과</td><td>PR 머지 불가 (ruleset)</td></tr>
+<tr id="QG-06" data-status="auto"><td><a href="#QG-06">QG-06</a></td><td>Unit Testing</td><td>auto</td><td>모든 PR</td><td>tests/run-all.js</td><td>실패 0</td><td>머지 불가</td></tr>
+<tr id="QG-07" data-status="planned"><td><a href="#QG-07">QG-07</a></td><td>Integration Testing</td><td>planned</td><td>DB·동기화 변경</td><td>없음 — 지금은 Mock SQL (<a href="#TD-17">TD-17</a>)</td><td>-</td><td>-</td></tr>
+<tr id="QG-08" data-status="auto"><td><a href="#QG-08">QG-08</a></td><td>Regression Testing</td><td>auto</td><td>모든 PR</td><td>tests/run-all.js</td><td>기존 검사 전부 통과</td><td>머지 불가</td></tr>
+<tr id="QG-09" data-status="manual"><td><a href="#QG-09">QG-09</a></td><td>Interface Compatibility</td><td>manual</td><td>api/ · Store 키 모양 변경</td><td>.github/pull_request_template.md</td><td>데이터 모양 변경은 사용자 확인 + 읽는 화면 전부 확인</td><td>PR 보류</td></tr>
+<tr id="QG-10" data-status="auto"><td><a href="#QG-10">QG-10</a></td><td>Lifecycle Traceability</td><td>auto</td><td>모든 PR</td><td>scripts/engineering.mjs trace</td><td>오류 0 (경고는 허용, Guide 에 표시)</td><td>참조 수정</td></tr>
+<tr id="QG-11" data-status="auto"><td><a href="#QG-11">QG-11</a></td><td>Security</td><td>auto</td><td>모든 PR</td><td>tests/test-no-secrets.mjs</td><td>통과 + Level 5 는 사람 검토</td><td>머지 불가</td></tr>
+<tr id="QG-12" data-status="auto"><td><a href="#QG-12">QG-12</a></td><td>Compliance</td><td>auto</td><td>standards.json 변경</td><td>scripts/engineering.mjs check</td><td>L3+ 에 evidence 있음</td><td>수준을 내린다</td></tr>
+<tr id="QG-13" data-status="auto"><td><a href="#QG-13">QG-13</a></td><td>Documentation Consistency</td><td>auto</td><td>docs·engineering 변경</td><td>scripts/engineering.mjs check</td><td>없는 파일 참조 0 · guide/index.html 이 레지스트리와 일치</td><td>node scripts/engineering.mjs guide 다시 실행</td></tr>
+<tr id="QG-14" data-status="manual"><td><a href="#QG-14">QG-14</a></td><td>Agent Evaluation</td><td>manual</td><td>모델·프롬프트 변경</td><td>scripts/measure-ai.mjs</td><td>실측 결과를 PR 에 적음 (표본·조건 포함)</td><td>변경 보류</td></tr>
+<tr id="QG-15" data-status="manual"><td><a href="#QG-15">QG-15</a></td><td>Release Readiness</td><td>manual</td><td>develop→main</td><td><a href="#POL-13">POL-13</a></td><td>사용자 OK · sw VERSION · 배포 후 확인</td><td>Rollback (<a href="#POL-13">POL-13-R4</a>)</td></tr>
+<tr id="QG-16" data-status="auto"><td><a href="#QG-16">QG-16</a></td><td>Translation Quality</td><td>auto</td><td>번역 관련 변경</td><td>tests/test-agent-boundary.js</td><td>통과 + 의미 검증은 사람 (<a href="#TD-12">TD-12</a> 전까지)</td><td>머지 불가</td></tr>
+<tr id="QG-17" data-status="auto"><td><a href="#QG-17">QG-17</a></td><td>Safety Content Verification</td><td>auto</td><td>교육·문구·증빙 변경</td><td>tests/test-library.js</td><td>통과 + 전문가 검수는 미배정 (<a href="#POL-09">POL-09-R4</a>)</td><td>머지 불가</td></tr>
+<tr id="QG-18" data-status="planned"><td><a href="#QG-18">QG-18</a></td><td>Enterprise Data Isolation</td><td>planned</td><td>인증·Store·api 변경</td><td>없음 — <a href="#TD-04">TD-04</a> 에서 테스트 추가</td><td>-</td><td>-</td></tr>
+</tbody></table>
+</section>
+<section id="s-security"><h2>18. Security &amp; Safety · 보안·안전</h2>
+<table><thead><tr><th>ID</th><th>위험</th><th>우선</th><th>상태</th><th>모듈</th><th>해결 과제</th><th>출처</th></tr></thead><tbody>
+<tr id="RSK-01" data-status="Open"><td><a href="#RSK-01">RSK-01</a></td><td>교육 이수 결과 위변조 가능 (SEC-01)</td><td>P0</td><td>Open</td><td><a href="#MOD-07">MOD-07</a><br><a href="#MOD-13">MOD-13</a></td><td><a href="#TD-02">TD-02</a></td><td>심층분석 §7.2 SEC-01</td></tr>
+<tr id="RSK-02" data-status="Open"><td><a href="#RSK-02">RSK-02</a></td><td>로컬 계정 비밀번호 평문 저장 (SEC-02)</td><td>P0</td><td>Open</td><td><a href="#MOD-02">MOD-02</a><br><a href="#MOD-01">MOD-01</a></td><td><a href="#TD-01">TD-01</a></td><td>심층분석 §7.2 SEC-02</td></tr>
+<tr id="RSK-03" data-status="Open"><td><a href="#RSK-03">RSK-03</a></td><td>사업장·사용자 전환 시 로컬 데이터 격리 미흡 (SEC-03)</td><td>P0</td><td>Open</td><td><a href="#MOD-01">MOD-01</a><br><a href="#MOD-02">MOD-02</a></td><td><a href="#TD-04">TD-04</a></td><td>심층분석 §7.2 SEC-03</td></tr>
+<tr id="RSK-04" data-status="Open"><td><a href="#RSK-04">RSK-04</a></td><td>AI API 접근 권한 관리 불일치 — 번역·역번역은 공용 통과 문구 (SEC-04)</td><td>P1</td><td>Open</td><td><a href="#MOD-15">MOD-15</a></td><td><a href="#TD-14">TD-14</a></td><td>심층분석 §7.2 SEC-04</td></tr>
+<tr id="RSK-05" data-status="Open"><td><a href="#RSK-05">RSK-05</a></td><td>외부 웹 자료 수집 SSRF 방어 보강 필요 (SEC-05)</td><td>P1</td><td>Open</td><td><a href="#MOD-16">MOD-16</a></td><td><a href="#TD-15">TD-15</a></td><td>심층분석 §7.2 SEC-05</td></tr>
+<tr id="RSK-06" data-status="Open"><td><a href="#RSK-06">RSK-06</a></td><td>교육 승인·감사 기록 관리 부족 — audit 테이블 미사용 (SEC-06)</td><td>P1</td><td>Open</td><td><a href="#MOD-13">MOD-13</a><br><a href="#MOD-19">MOD-19</a></td><td><a href="#TD-16">TD-16</a></td><td>심층분석 §7.2 SEC-06</td></tr>
+<tr id="RSK-07" data-status="Open"><td><a href="#RSK-07">RSK-07</a></td><td>위험 신고 상태·생성 시각을 클라이언트가 정함 (SEC-07)</td><td>P1</td><td>Open</td><td><a href="#MOD-17">MOD-17</a></td><td></td><td>심층분석 §7.2 SEC-07</td></tr>
+</tbody></table><p>규칙: <a href="#POL-08">POL-08</a> 보안 · <a href="#POL-09">POL-09</a> 안전.</p>
+</section>
+<section id="s-change"><h2>19. Change Management · 변경 관리</h2>
+<p>모든 변경은 작업 브랜치 → PR → <code>run-all</code> 통과 → yesol 머지. 위험도 Level 1~5 와 승인 기준은 <a href="#POL-12">POL-12</a>, 9단계 절차는 Skill <a href="#SK-06">SK-06</a>·<a href="#SK-07">SK-07</a>, PR 템플릿은 <code>.github/pull_request_template.md</code>. 변경 요청(CR) 레지스트리는 <span class="undef">미정의</span> — GitHub PR 번호를 CR 로 씁니다.</p>
+</section>
+<section id="s-debt"><h2>20. Technical Debt &amp; Risk · 기술 부채</h2>
+<table><thead><tr><th>ID</th><th>과제</th><th>우선</th><th>상태</th><th>모듈</th><th>Phase</th><th>증적</th><th>출처</th></tr></thead><tbody>
+<tr id="TD-01" data-status="Open"><td><a href="#TD-01">TD-01</a></td><td>시연 모드와 실제 운영 모드 분리</td><td>P0</td><td>Open</td><td><a href="#MOD-02">MOD-02</a><br><a href="#MOD-01">MOD-01</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T01</td></tr>
+<tr id="TD-02" data-status="Open"><td><a href="#TD-02">TD-02</a></td><td>서버 기반 교육 결과 채점·검증</td><td>P0</td><td>Open</td><td><a href="#MOD-07">MOD-07</a><br><a href="#MOD-13">MOD-13</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T02</td></tr>
+<tr id="TD-03" data-status="Resolved"><td><a href="#TD-03">TD-03</a></td><td>DB 동시성·Version 충돌 처리 (조회→병합→저장 비원자)</td><td>P0</td><td>Resolved</td><td><a href="#MOD-13">MOD-13</a></td><td><a href="#PH-6">PH-6</a></td><td>api/store.mjs 조건부 쓰기(where version = 읽은 판) + 재시도 5회 → 503 busy · src/assets/store.js 5xx 는 버리지 않고 쌓음 · tests/test-api-store.mjs §10 (Mock SQL — 실제 DB 동시성 시험은 <a href="#TD-17">TD-17</a>)</td><td>심층분석 T03</td></tr>
+<tr id="TD-04" data-status="Open"><td><a href="#TD-04">TD-04</a></td><td>사용자·사업장별 로컬 데이터 격리</td><td>P0</td><td>Open</td><td><a href="#MOD-01">MOD-01</a><br><a href="#MOD-02">MOD-02</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T04</td></tr>
+<tr id="TD-05" data-status="Open"><td><a href="#TD-05">TD-05</a></td><td>AI 생성 교육의 서버 발급 승인 검증</td><td>P0</td><td>Open</td><td><a href="#MOD-10">MOD-10</a><br><a href="#MOD-13">MOD-13</a><br><a href="#MOD-16">MOD-16</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T05</td></tr>
+<tr id="TD-06" data-status="In Progress"><td><a href="#TD-06">TD-06</a></td><td>안전 전문가·언어 검수 체계</td><td>P0</td><td>In Progress</td><td></td><td><a href="#PH-6">PH-6</a></td><td>engineering/policies.json <a href="#POL-09">POL-09</a> (역할 정의) — 서버 승인 기록은 미구현</td><td>심층분석 T06</td></tr>
+<tr id="TD-07" data-status="Resolved"><td><a href="#TD-07">TD-07</a></td><td>신규 개발 환경에서 테스트 재현 (jsdom 저장소 밖)</td><td>P0</td><td>Resolved</td><td><a href="#MOD-20">MOD-20</a></td><td><a href="#PH-1">PH-1</a></td><td>C06 D-057 · package.json devDependencies jsdom 30.0.1 · tests/test-db.mjs · CI npm ci → npm test · 새 clone 에서 npm ci &amp;&amp; npm test 64/64 통과 (2026-12-07, test-agent-boundary 의 시간 검사가 동기 준비에 막히던 것도 함께 고침)</td><td>심층분석 T07</td></tr>
+<tr id="TD-08" data-status="Open"><td><a href="#TD-08">TD-08</a></td><td>업무 Entity와 관계형 DB 설계</td><td>P1</td><td>Open</td><td><a href="#MOD-19">MOD-19</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T08</td></tr>
+<tr id="TD-09" data-status="Open"><td><a href="#TD-09">TD-09</a></td><td>문항 버전과 응시 이력 분리</td><td>P1</td><td>Open</td><td><a href="#MOD-19">MOD-19</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T09</td></tr>
+<tr id="TD-10" data-status="Open"><td><a href="#TD-10">TD-10</a></td><td>Store와 대형 화면 모듈 리팩터링</td><td>P1</td><td>Open</td><td><a href="#MOD-01">MOD-01</a><br><a href="#MOD-10">MOD-10</a><br><a href="#MOD-09">MOD-09</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T10</td></tr>
+<tr id="TD-11" data-status="Open"><td><a href="#TD-11">TD-11</a></td><td>AI Workflow 서버 실행 구조</td><td>P1</td><td>Open</td><td><a href="#MOD-05">MOD-05</a></td><td><a href="#PH-8">PH-8</a></td><td></td><td>심층분석 T11</td></tr>
+<tr id="TD-12" data-status="Open"><td><a href="#TD-12">TD-12</a></td><td>의미 기반 번역 검증 (Action·Target·Condition·Modality·Sequence)</td><td>P1</td><td>Open</td><td><a href="#MOD-05">MOD-05</a><br><a href="#MOD-15">MOD-15</a></td><td><a href="#PH-8">PH-8</a></td><td></td><td>심층분석 T12</td></tr>
+<tr id="TD-13" data-status="Open"><td><a href="#TD-13">TD-13</a></td><td>설비·작업별 Context Model</td><td>P1</td><td>Open</td><td><a href="#MOD-16">MOD-16</a></td><td><a href="#PH-8">PH-8</a></td><td></td><td>심층분석 T13</td></tr>
+<tr id="TD-14" data-status="Open"><td><a href="#TD-14">TD-14</a></td><td>AI API 접근 권한 계정 기반 통합</td><td>P1</td><td>Open</td><td><a href="#MOD-15">MOD-15</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T14</td></tr>
+<tr id="TD-15" data-status="Open"><td><a href="#TD-15">TD-15</a></td><td>외부 URL 수집 보안 강화</td><td>P1</td><td>Open</td><td><a href="#MOD-16">MOD-16</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T15</td></tr>
+<tr id="TD-16" data-status="Open"><td><a href="#TD-16">TD-16</a></td><td>감사 로그·운영 모니터링</td><td>P1</td><td>Open</td><td><a href="#MOD-13">MOD-13</a><br><a href="#MOD-19">MOD-19</a></td><td><a href="#PH-9">PH-9</a></td><td></td><td>심층분석 T16</td></tr>
+<tr id="TD-17" data-status="Open"><td><a href="#TD-17">TD-17</a></td><td>실제 DB 동시성·통합 테스트 (지금은 Mock SQL)</td><td>P1</td><td>Open</td><td><a href="#MOD-20">MOD-20</a></td><td><a href="#PH-7">PH-7</a></td><td></td><td>심층분석 T17</td></tr>
+<tr id="TD-18" data-status="Open"><td><a href="#TD-18">TD-18</a></td><td>모바일·공용 단말·오프라인 시험</td><td>P1</td><td>Open</td><td></td><td><a href="#PH-7">PH-7</a></td><td></td><td>심층분석 T18</td></tr>
+<tr id="TD-19" data-status="Open"><td><a href="#TD-19">TD-19</a></td><td>검증된 안전 지식 DB와 RAG</td><td>P2</td><td>Open</td><td></td><td><a href="#PH-8">PH-8</a></td><td></td><td>심층분석 T19</td></tr>
+<tr id="TD-20" data-status="Open"><td><a href="#TD-20">TD-20</a></td><td>안전 지식 피드백·개선 체계</td><td>P2</td><td>Open</td><td></td><td><a href="#PH-8">PH-8</a></td><td></td><td>심층분석 T20</td></tr>
+<tr id="TD-21" data-status="Open"><td><a href="#TD-21">TD-21</a></td><td>사업장 PoC로 교육 효과 측정</td><td>P2</td><td>Open</td><td></td><td><a href="#PH-9">PH-9</a></td><td></td><td>심층분석 T21</td></tr>
+<tr id="TD-22" data-status="Open"><td><a href="#TD-22">TD-22</a></td><td>변경 영향도 관리와 재교육 자동화</td><td>P2</td><td>Open</td><td></td><td><a href="#PH-8">PH-8</a></td><td></td><td>심층분석 T22</td></tr>
+<tr id="TD-23" data-status="Open"><td><a href="#TD-23">TD-23</a></td><td>test-api-auth.mjs 가 전체 실행에서 가끔 실패 (단독 실행은 통과)</td><td>P1</td><td>Open</td><td><a href="#MOD-20">MOD-20</a></td><td><a href="#PH-7">PH-7</a></td><td></td><td>2026-12-07 PR #65 확인</td></tr>
+</tbody></table>
+</section>
+<section id="s-release"><h2>21. Release Management · 배포</h2>
+<p>배포 = <code>develop → main</code> PR (Vercel 자동). 규칙 <a href="#POL-13">POL-13</a>. 배포 주소 https://2026-ax-ton.vercel.app. Release(REL) 레지스트리는 <span class="undef">미정의</span> — 첫 baseline 태그부터 기록합니다.</p>
+</section>
+<section id="s-operations"><h2>22. Operation &amp; Maintenance · 운영</h2>
+<p>운영 책임자 yesol (C06 D-056). 규칙 <a href="#POL-14">POL-14</a>, 체크리스트 <code>docs/documentations/20_기술명세/A04_운영준비-체크리스트.md</code>. 장애(INC) 기록: <span class="undef">미정의</span> — 아직 기록된 장애가 없습니다.</p>
+</section>
+<section id="s-onboarding"><h2>23. Developer Onboarding · 시작하기</h2>
+<ol><li><code>AGENTS.md</code> 를 읽는다 (사람·에이전트 공통 입구)</li><li><code>npm ci</code> → <code>npm test</code> (jsdom 은 devDependencies — C06 D-057)</li><li><code>src/index.html</code> 을 브라우저로 열고 「예시 데이터 채우기」</li><li>작업 유형에 맞는 Skill(<a href="#SK-01">SK-01</a>부터)을 따른다</li><li>레지스트리를 고쳤으면 <code>node scripts/engineering.mjs guide</code></li></ol>
+</section>
+<section id="s-roadmap"><h2>24. Refactoring Roadmap · 로드맵</h2>
+<table><thead><tr><th>ID</th><th>Phase</th><th>주</th><th>심층분석 단계</th><th>목적</th><th>선행</th><th>완료 기준</th><th>과제</th><th>상태</th></tr></thead><tbody>
+<tr id="PH-0" data-status="In Progress"><td><a href="#PH-0">PH-0</a></td><td>Engineering Governance Setup</td><td>1</td><td>① 프로젝트 안정화</td><td>관리 기준(Policy·Lifecycle·Registry·Skill·Gate·Guide)을 세운다</td><td>-</td><td>engineering/readiness.json 의 DOD 가 Pass 또는 Unknown(사유 기재)</td><td></td><td>In Progress</td></tr>
+<tr id="PH-1" data-status="Planned"><td><a href="#PH-1">PH-1</a></td><td>As-Is Baseline</td><td>1~2</td><td>① 프로젝트 안정화</td><td>새 환경에서 재현되는 기준선 (<a href="#TD-07">TD-07</a>)</td><td><a href="#PH-0">PH-0</a></td><td><a href="#TD-07">TD-07</a> Resolved</td><td><a href="#TD-07">TD-07</a></td><td>Planned</td></tr>
+<tr id="PH-2" data-status="Planned"><td><a href="#PH-2">PH-2</a></td><td>Detailed Repository Analysis</td><td>1~2</td><td>① 프로젝트 안정화</td><td>모듈별 책임·중복·의존성을 자세히 본다</td><td><a href="#PH-1">PH-1</a></td><td>모든 MOD 에 dependsOn·tests 채움</td><td></td><td>Planned</td></tr>
+<tr id="PH-3" data-status="Planned"><td><a href="#PH-3">PH-3</a></td><td>Architecture Gap Analysis</td><td>2</td><td>③ 데이터·모듈 구조 개선</td><td>목표 구조와 차이를 정리</td><td><a href="#PH-2">PH-2</a></td><td>갭마다 TD 존재</td><td></td><td>Planned</td></tr>
+<tr id="PH-4" data-status="Planned"><td><a href="#PH-4">PH-4</a></td><td>To-Be Architecture Design</td><td>2~3</td><td>③ 데이터·모듈 구조 개선</td><td>관계형 DB·모듈 경계·AI 서버 흐름 설계</td><td><a href="#PH-3">PH-3</a></td><td>ADR 승인</td><td><a href="#TD-08">TD-08</a><br><a href="#TD-09">TD-09</a><br><a href="#TD-10">TD-10</a><br><a href="#TD-11">TD-11</a></td><td>Planned</td></tr>
+<tr id="PH-5" data-status="Planned"><td><a href="#PH-5">PH-5</a></td><td>Migration &amp; Refactoring Plan</td><td>3</td><td>③ 데이터·모듈 구조 개선</td><td>현재→목표 이전 순서·Characterization Test 계획</td><td><a href="#PH-4">PH-4</a></td><td>Characterization Test 목록 확정</td><td></td><td>Planned</td></tr>
+<tr id="PH-6" data-status="Planned"><td><a href="#PH-6">PH-6</a></td><td>Incremental Refactoring</td><td>1~6</td><td>② 보안·교육 이력 개선 · ③ 데이터·모듈 구조 개선</td><td>P0 보안·무결성 수정 후 구조 개선을 작은 PR 로</td><td><a href="#PH-1">PH-1</a> (P0 수정은 <a href="#PH-0">PH-0</a>·<a href="#PH-1">PH-1</a> 직후 시작 — 사용자 결정 2026-12-07)</td><td>P0 전부 Resolved</td><td><a href="#TD-03">TD-03</a><br><a href="#TD-02">TD-02</a><br><a href="#TD-01">TD-01</a><br><a href="#TD-04">TD-04</a><br><a href="#TD-05">TD-05</a><br><a href="#TD-06">TD-06</a><br><a href="#TD-08">TD-08</a><br><a href="#TD-09">TD-09</a><br><a href="#TD-10">TD-10</a><br><a href="#TD-14">TD-14</a><br><a href="#TD-15">TD-15</a></td><td>Planned</td></tr>
+<tr id="PH-7" data-status="Planned"><td><a href="#PH-7">PH-7</a></td><td>System Verification</td><td>7~10</td><td>⑤ 시스템 품질 검증</td><td>실제 DB 통합·부하·현장 단말 시험</td><td><a href="#PH-6">PH-6</a></td><td><a href="#QG-07">QG-07</a>·<a href="#QG-18">QG-18</a> auto</td><td><a href="#TD-17">TD-17</a><br><a href="#TD-18">TD-18</a><br><a href="#TD-23">TD-23</a></td><td>Planned</td></tr>
+<tr id="PH-8" data-status="Planned"><td><a href="#PH-8">PH-8</a></td><td>Enterprise Feature Enhancement</td><td>4~9</td><td>④ AI 신뢰성 개선</td><td>AI 서버 흐름·의미 검증·Context Model·지식 DB</td><td><a href="#PH-6">PH-6</a> (DB 구조)</td><td>항목별 정의</td><td><a href="#TD-11">TD-11</a><br><a href="#TD-12">TD-12</a><br><a href="#TD-13">TD-13</a><br><a href="#TD-19">TD-19</a><br><a href="#TD-20">TD-20</a><br><a href="#TD-22">TD-22</a></td><td>Planned</td></tr>
+<tr id="PH-9" data-status="Planned"><td><a href="#PH-9">PH-9</a></td><td>Production Readiness</td><td>10~12</td><td>⑥ 제한된 사업장 PoC</td><td>감사 로그·모니터링 갖추고 사업장 1곳 PoC</td><td><a href="#PH-7">PH-7</a></td><td>PoC 보고</td><td><a href="#TD-16">TD-16</a><br><a href="#TD-21">TD-21</a></td><td>Planned</td></tr>
+</tbody></table><h3>Phase 0 Readiness (DoD)</h3><table><thead><tr><th>ID</th><th>조건</th><th>결과</th><th>근거</th></tr></thead><tbody>
+<tr id="DOD-01" data-status="Pass"><td><a href="#DOD-01">DOD-01</a></td><td>기존 프로젝트의 기준 상태가 확보되었다</td><td>Pass</td><td>baseline develop 4f3d7fe · engineering/registries/modules.json</td></tr>
+<tr id="DOD-02" data-status="Pass"><td><a href="#DOD-02">DOD-02</a></td><td>기존 코드와 개발자 작업이 보호되었다</td><td>Pass</td><td>제품 코드(src/·api/) 변경 0 · 작업 브랜치 + PR · ruleset</td></tr>
+<tr id="DOD-03" data-status="Pass"><td><a href="#DOD-03">DOD-03</a></td><td>프로젝트의 공통 Engineering Policy가 정의되었다</td><td>Pass</td><td>engineering/policies.json (14종, 새 정책 6 + 기존 C 문서 참조 8)</td></tr>
+<tr id="DOD-04" data-status="Pass"><td><a href="#DOD-04">DOD-04</a></td><td>현재 및 목표 프로젝트 구조가 구분되어 있다</td><td>Pass</td><td>engineering/structure.json</td></tr>
+<tr id="DOD-05" data-status="Pass"><td><a href="#DOD-05">DOD-05</a></td><td>AGENTS.md가 공통 진입점으로 구성되었다</td><td>Pass</td><td>AGENTS.md · CLAUDE.md 첫 줄 @AGENTS.md</td></tr>
+<tr id="DOD-06" data-status="Pass"><td><a href="#DOD-06">DOD-06</a></td><td>12개 핵심 Skill이 실제로 구성되었다</td><td>Pass</td><td>.claude/skills/*/SKILL.md 12개 · engineering check</td></tr>
+<tr id="DOD-07" data-status="Pass"><td><a href="#DOD-07">DOD-07</a></td><td>Skill 간 역할 및 참조 관계가 검증되었다</td><td>Pass</td><td>engineering check — related·policy·gate 참조 존재 확인</td></tr>
+<tr id="DOD-08" data-status="Pass"><td><a href="#DOD-08">DOD-08</a></td><td>전문 Engineering Agent 역할이 정의되었다</td><td>Pass</td><td>engineering/registries/agents.json <a href="#EA-01">EA-01</a>~16</td></tr>
+<tr id="DOD-09" data-status="Pass"><td><a href="#DOD-09">DOD-09</a></td><td>요구사항 및 설계 결정 관리 체계가 구축되었다</td><td>Pass</td><td>기존 D04 US · C06 ADR 를 externalIds 로 연결 (복제하지 않음)</td></tr>
+<tr id="DOD-10" data-status="Pass"><td><a href="#DOD-10">DOD-10</a></td><td>Lifecycle Traceability 관리 체계가 구축되었다</td><td>Pass</td><td>scripts/engineering.mjs trace · engineering/lifecycle.json</td></tr>
+<tr id="DOD-11" data-status="Pass"><td><a href="#DOD-11">DOD-11</a></td><td>국제 표준 적용성과 반영 수준 관리 체계가 구축되었다</td><td>Pass</td><td>engineering/registries/standards.json (L0/L1, 원문 미확인 표시)</td></tr>
+<tr id="DOD-12" data-status="Pass"><td><a href="#DOD-12">DOD-12</a></td><td>산업 안전 및 다국어 교육 관련 위험이 관리 대상에 포함되었다</td><td>Pass</td><td>risks.json <a href="#RSK-01">RSK-01</a>~07 · <a href="#TD-01">TD-01</a>~23 · <a href="#POL-09">POL-09</a></td></tr>
+<tr id="DOD-13" data-status="Pass"><td><a href="#DOD-13">DOD-13</a></td><td>Quality Gate가 정의되었다</td><td>Pass</td><td>engineering/quality-gates.json <a href="#QG-01">QG-01</a>~18 (auto 10 · manual 5 · planned 3)</td></tr>
+<tr id="DOD-14" data-status="Pass"><td><a href="#DOD-14">DOD-14</a></td><td>자동화 가능한 검증이 실제로 구현 및 실행되었다</td><td>Pass</td><td>tests/test-engineering.mjs 가 run-all 에 포함 → CI</td></tr>
+<tr id="DOD-15" data-status="Pass"><td><a href="#DOD-15">DOD-15</a></td><td>HTML Project Engineering Guide가 정상 생성된다</td><td>Pass</td><td>node scripts/engineering.mjs guide → engineering/guide/index.html</td></tr>
+<tr id="DOD-16" data-status="Pass"><td><a href="#DOD-16">DOD-16</a></td><td>HTML Guide가 정본 Registry를 기반으로 생성된다</td><td>Pass</td><td>check 가 생성 결과와 저장본 일치를 확인</td></tr>
+<tr id="DOD-17" data-status="Pass"><td><a href="#DOD-17">DOD-17</a></td><td>불필요한 Markdown 문서가 생성되지 않았다</td><td>Pass</td><td>새 .md 는 AGENTS.md · SKILL.md 12 · PR 템플릿뿐</td></tr>
+<tr id="DOD-18" data-status="Pass"><td><a href="#DOD-18">DOD-18</a></td><td>기존 프로젝트의 정상 기능이 가능한 범위에서 검증되었다</td><td>Pass</td><td>tests/run-all.js 전체 통과 (PR 에 건수)</td></tr>
+<tr id="DOD-19" data-status="Pass"><td><a href="#DOD-19">DOD-19</a></td><td>향후 Refactoring Roadmap이 정의되었다</td><td>Pass</td><td>engineering/roadmap.json <a href="#PH-0">PH-0</a>~9</td></tr>
+<tr id="DOD-20" data-status="Pass"><td><a href="#DOD-20">DOD-20</a></td><td>미완료 항목, 검증 불가 항목 및 위험이 명확하게 관리된다</td><td>Pass</td><td>QG planned 3 · STD edition Verification Required · Product Agent Candidate 6</td></tr>
+</tbody></table>
+</section>
+</main>
+<script>
+document.getElementById('q').addEventListener('input',function(e){var q=e.target.value.toLowerCase();document.querySelectorAll('tbody tr').forEach(function(tr){tr.classList.toggle('hide',q&&tr.textContent.toLowerCase().indexOf(q)<0);});});
+</script>
+</body></html>

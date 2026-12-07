@@ -2,9 +2,9 @@
 #
 # 의존성 규칙 (C05 T-5′, 2026-10-31 T10 개정)
 #   · `src/`(브라우저)는 의존성 0 — 여기에는 package.json 도 node_modules 도 없다
-#   · 서버 `api/` 가 쓰는 드라이버 1개만 **저장소 루트** package.json 에 있다 → `npm ci`
-#   · 검사 도구(jsdom)는 저장소 밖 임시 폴더에 버전을 고정해 깔고 NODE_PATH 로 가리킨다
-#     (로컬에서 ~/jsdom-box 를 쓰는 것과 같은 방식이다 — CLAUDE.md 「회귀 검사」)
+#   · 서버 `api/` 가 쓰는 라이브러리 2개는 루트 package.json `dependencies`
+#   · 검사 도구 jsdom 은 루트 `devDependencies` 하나, 버전 고정 (2026-12-07 C06 D-057 · 심층분석 T07)
+#     → `npm ci` 하나로 개발자 PC 와 CI 가 같은 판을 깐다
 
 name: 전체 검사
 
@@ -30,22 +30,12 @@ jobs:
         with:
           node-version: '22'
 
-      # 서버 드라이버 1개. package-lock.json 그대로 깐다 (판이 바뀌면 안 된다).
-      - name: 서버 의존성 설치 (루트, 드라이버 1개)
+      # package-lock.json 그대로 깐다 — 서버 라이브러리 + jsdom (판이 바뀌면 안 된다, D07 §4.2).
+      - name: 의존성 설치 (package-lock 그대로)
         run: npm ci --no-audit --no-fund
 
-      # 버전을 박아 둔다. 시점에 따라 결과가 달라지면 안 된다 (D07 §4.2).
-      - name: jsdom 설치 (저장소 밖)
-        run: |
-          mkdir -p "$RUNNER_TEMP/jsdom-box"
-          cd "$RUNNER_TEMP/jsdom-box"
-          npm init -y > /dev/null
-          npm install --no-audit --no-fund jsdom@30.0.1
-
       - name: 전체 검사
-        run: node tests/run-all.js
-        env:
-          NODE_PATH: ${{ runner.temp }}/jsdom-box/node_modules
+        run: npm test
 
       # 브라우저로 가는 src/ 는 여전히 의존성 0 이어야 한다 (C05 T-5′).
       # 검사가 추적 중인 파일을 건드려도 여기서 잡힌다.
