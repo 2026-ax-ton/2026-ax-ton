@@ -1,7 +1,7 @@
 # tests — 브라우저 없이 화면을 돌려 보는 검증
 
 이 폴더는 **저장소의 규칙을 어기지 않습니다.** `src/` 는 여전히 의존성 0 이고
-빌드가 없습니다. `jsdom` 은 여기서만 쓰고 **저장소 밖에** 깔립니다.
+빌드가 없습니다. `jsdom` 은 여기서만 쓰고 루트 `package.json` 의 `devDependencies` 에 버전을 고정해 둡니다 (2026-12-07, C06 D-057).
 
 브라우저 자동화 도구가 없어서 눈으로 확인할 방법이 없었습니다.
 그래서 `jsdom` 위에 실제 DOM 을 만들고 `src/` 의 화면 스크립트를 그대로 돌립니다.
@@ -9,14 +9,13 @@
 
 ## 돌리는 방법
 
-`jsdom` 을 저장소 밖 아무 폴더에 깔고, `NODE_PATH` 로 그 폴더를 가리킵니다.
-
 ```bash
-mkdir -p ~/jsdom-box && cd ~/jsdom-box && npm i jsdom     # 한 번만
-cd <저장소>
-NODE_PATH=~/jsdom-box/node_modules node tests/run-all.js   # 전부
-NODE_PATH=~/jsdom-box/node_modules node tests/test-quiz.js # 하나만
+npm ci                      # 한 번만 (jsdom 30.0.1 고정)
+npm test                    # 전부
+node tests/test-quiz.js     # 하나만
 ```
+
+(2026-12-07 전에는 jsdom 을 저장소 밖 `~/jsdom-box` 에 깔고 `NODE_PATH` 로 가리켰습니다. 그 방식도 여전히 돕니다.)
 
 Windows PowerShell 이면:
 

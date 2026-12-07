@@ -361,7 +361,7 @@ Store.progress.update(function (list) {        // 읽기 → 고치기 → 저�
   `package.json` 도 `node_modules` 도 없습니다. 서버 함수(`api/`)가 쓰는 것만
   **저장소 루트 `package.json`** 에 두고, 지금 들어 있는 것은 **`@neondatabase/serverless` · `@vercel/blob` 둘**입니다 (둘 다 버전 고정, 실제로 부를 때만 불러온다).
   **셋으로 늘리기 전에 사용자에게 왜 필요한지 말하세요.**
-  검사(`jsdom`)는 여전히 **저장소 밖**(`~/jsdom-box`)에 깔고 `NODE_PATH` 로 가리킵니다
+  검사 도구 `jsdom` 은 🆕 2026-12-07 부터 루트 `package.json` 의 **`devDependencies` 하나**(버전 고정)입니다 (C06 D-057) — `npm ci && npm test` 로 어디서든 재현됩니다
   - **루트 `package.json` 에 `"type": "module"` 을 넣지 마세요.** 넣으면 `tests/*.js`(CommonJS)가
     전부 깨집니다. 서버 함수는 `.mjs` 확장자로 이미 구분돼 있습니다
 - **`innerHTML` 금지.** 사용자가 넣은 문자열은 `textContent` 로만 넣습니다 (`UI.el` 사용).
@@ -572,14 +572,12 @@ commit 하기 직전에 `docs/devlog/yesol.md` 를 열고,
 동작만 보지 않고 **제품 원칙이 코드에 남아 있는지도** 봅니다 —
 신고에 식별값이 없는지 · 미이수자를 숨기는 경로가 없는지 · 증빙에 "면책" 이 없는지.
 
-`src/` 는 의존성 0 을 유지합니다. `jsdom` 은 **저장소 밖**에 깔고 `NODE_PATH` 로 가리킵니다.
-**검사 도구를 저장소 루트 `package.json` 에 넣지 마세요** — 루트는 서버 `api/` 가 쓰는
-드라이버 1개 전용입니다 (2026-10-31 개정, C05 T-5′). 서버 쪽을 손볼 때만 루트에서
-`npm install` 을 하고, 그때 생기는 `node_modules/` 는 `.gitignore` 가 막습니다.
+`src/` 는 의존성 0 을 유지합니다. `jsdom` 은 🆕 2026-12-07 부터 루트 `package.json` 의 `devDependencies` 에 버전을 고정해 둡니다
+(C06 D-057 · 심층분석 T07). 새로 clone 한 곳에서도 아래 두 줄이면 됩니다. `node_modules/` 는 `.gitignore` 가 막습니다.
 
 ```bash
-mkdir -p ~/jsdom-box && cd ~/jsdom-box && npm i jsdom     # 한 번만
-cd <저장소> && NODE_PATH=~/jsdom-box/node_modules node tests/run-all.js
+npm ci        # 한 번만 (package-lock.json 그대로)
+npm test      # = node tests/run-all.js
 ```
 
 - **`src/assets/` 의 공용 파일을 고쳤으면 반드시 돌립니다.** 11개 화면이 다 읽습니다

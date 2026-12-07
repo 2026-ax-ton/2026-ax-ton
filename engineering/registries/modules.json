@@ -22,7 +22,7 @@
     { "id": "MOD-17", "name": "익명 신고 API", "purpose": "노동자 신고 접수, 담당자 조회", "paths": ["api/reports.mjs"], "interfaces": ["IF-13"], "dataOwnership": ["DM-06"], "risks": ["RSK-07"], "tests": ["tests/test-api-reports.mjs"], "owner": "yesol", "status": "Confirmed" },
     { "id": "MOD-18", "name": "설비 촬영 사진 API", "purpose": "Vercel Blob(비공개) 업로드·목록·다운로드", "paths": ["api/scans.mjs"], "interfaces": ["IF-14"], "tests": ["tests/test-api-scans.mjs"], "owner": "yesol", "status": "Confirmed" },
     { "id": "MOD-19", "name": "DB 스키마", "purpose": "테이블 정의 — 변경은 마이그레이션 파일로만", "paths": ["db/migrations"], "dataOwnership": ["DM-01", "DM-02", "DM-03", "DM-04", "DM-05", "DM-06", "DM-07", "DM-08", "DM-09"], "risks": ["TD-08", "TD-09"], "tests": ["tests/test-db.mjs"], "owner": "yesol", "status": "Confirmed" },
-    { "id": "MOD-20", "name": "검사", "purpose": "jsdom 화면 검사 + api 함수 검사, 제품 원칙 검사", "paths": ["tests"], "tests": ["tests/run-all.js"], "risks": ["TD-07", "TD-17", "TD-23"], "owner": "yesol", "status": "Confirmed" },
+    { "id": "MOD-20", "name": "검사", "purpose": "jsdom 화면 검사 + api 함수 검사, 제품 원칙 검사", "paths": ["tests"], "tests": ["tests/run-all.js"], "decisions": ["D-057"], "risks": ["TD-07", "TD-17", "TD-23"], "owner": "yesol", "status": "Confirmed" },
     { "id": "MOD-21", "name": "Engineering 도구", "purpose": "레지스트리 검증·추적·Guide 생성", "paths": ["scripts/engineering.mjs", "engineering"], "tests": ["tests/test-engineering.mjs"], "owner": "yesol", "status": "Confirmed" }
   ]
 }

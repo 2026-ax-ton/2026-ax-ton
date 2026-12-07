@@ -44,8 +44,8 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <section id="s-overview"><h2>1. Project Overview · 프로젝트 개요</h2>
 <p><b>SAFE-LANG</b> — 이주노동자 안전교육 이해도 검증 플랫폼. 정적 HTML + 바닐라 JS(<code>src/</code>, 의존성 0) · Vercel 서버 함수(<code>api/</code>) · Neon Postgres · Vercel Blob.</p>
 <div class="cards">
-<div><b>21</b>모듈</div><div><b>15</b>인터페이스</div><div><b>66</b>요구사항 (D04 US)</div><div><b>39</b>설계 결정 (C06)</div>
-<div><b>10</b>미해결 P0</div><div><b>30</b>미해결 위험·부채</div><div><b>11/18</b>자동 Quality Gate</div><div><b>20/20</b>Phase 0 DoD Pass</div>
+<div><b>21</b>모듈</div><div><b>15</b>인터페이스</div><div><b>66</b>요구사항 (D04 US)</div><div><b>41</b>설계 결정 (C06)</div>
+<div><b>9</b>미해결 P0</div><div><b>29</b>미해결 위험·부채</div><div><b>11/18</b>자동 Quality Gate</div><div><b>20/20</b>Phase 0 DoD Pass</div>
 </div><p class="note">숫자는 레지스트리에서 계산합니다. 테스트 통과율 같은 지표는 분모가 레지스트리에 없어 표시하지 않습니다.</p>
 </section>
 <section id="s-governance"><h2>2. Engineering Governance · 정책</h2>
@@ -100,7 +100,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <tr id="POL-13-R5" data-status=""><td><a href="#POL-13">POL-13-R5</a></td><td>DB 마이그레이션이 든 배포는 db/migrations 파일과 되돌리는 SQL 을 PR 에 함께 적는다</td><td>human</td></tr>
 <tr id="POL-13-R6" data-status=""><td><a href="#POL-13">POL-13-R6</a></td><td>배포 시점에 baseline 태그를 단다 (예: v1.1-YYYYMMDD)</td><td>human</td></tr>
 </tbody></table><h3 id="POL-14-rules">POL-14 Operations — 규칙</h3><table><thead><tr><th>ID</th><th>규칙</th><th>확인 방식</th></tr></thead><tbody>
-<tr id="POL-14-R1" data-status=""><td><a href="#POL-14">POL-14-R1</a></td><td>운영 책임자는 yesol 한 명이다 (운영 인수 결정 — PR #65)</td><td>human</td></tr>
+<tr id="POL-14-R1" data-status=""><td><a href="#POL-14">POL-14-R1</a></td><td>운영 책임자는 yesol 한 명이다 (C06 D-056)</td><td>human</td></tr>
 <tr id="POL-14-R2" data-status=""><td><a href="#POL-14">POL-14-R2</a></td><td>사람이 팀을 떠나면 그 사람이 알던 비밀값을 모두 교체한다</td><td>human</td></tr>
 <tr id="POL-14-R3" data-status=""><td><a href="#POL-14">POL-14-R3</a></td><td>백업은 scripts/backup.mjs 로 하고, 복구 절차는 A04 에 둔다</td><td>human</td></tr>
 <tr id="POL-14-R4" data-status=""><td><a href="#POL-14">POL-14-R4</a></td><td>장애가 나면 INC-YYYYMMDD-n 으로 risks.json 에 기록하고 원인·조치·재발 방지를 남긴다</td><td>human</td></tr>
@@ -217,7 +217,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 </tbody></table>
 </section>
 <section id="s-decisions"><h2>10. Architecture Decisions · 설계 결정</h2>
-<p>정본: <code>docs/documentations/00_개발컨벤션/C06_결정기록.md</code> — 결정 <b>39</b>개 (D-055 가 최신). 미해결 결정 목록 필드는 <span class="undef">미정의</span>.</p>
+<p>정본: <code>docs/documentations/00_개발컨벤션/C06_결정기록.md</code> — 결정 <b>41</b>개 (D-057 가 최신). 미해결 결정 목록 필드는 <span class="undef">미정의</span>.</p>
 </section>
 <section id="s-eng-agents"><h2>11. Engineering Agent Catalog</h2>
 <table><thead><tr><th>ID</th><th>Agent</th><th>책임</th><th>권한</th><th>입력</th><th>출력</th><th>Skill</th><th>상태</th></tr></thead><tbody>
@@ -386,7 +386,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <tr id="TD-04" data-status="Open"><td><a href="#TD-04">TD-04</a></td><td>사용자·사업장별 로컬 데이터 격리</td><td>P0</td><td>Open</td><td><a href="#MOD-01">MOD-01</a><br><a href="#MOD-02">MOD-02</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T04</td></tr>
 <tr id="TD-05" data-status="Open"><td><a href="#TD-05">TD-05</a></td><td>AI 생성 교육의 서버 발급 승인 검증</td><td>P0</td><td>Open</td><td><a href="#MOD-10">MOD-10</a><br><a href="#MOD-13">MOD-13</a><br><a href="#MOD-16">MOD-16</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T05</td></tr>
 <tr id="TD-06" data-status="In Progress"><td><a href="#TD-06">TD-06</a></td><td>안전 전문가·언어 검수 체계</td><td>P0</td><td>In Progress</td><td></td><td><a href="#PH-6">PH-6</a></td><td>engineering/policies.json <a href="#POL-09">POL-09</a> (역할 정의) — 서버 승인 기록은 미구현</td><td>심층분석 T06</td></tr>
-<tr id="TD-07" data-status="Open"><td><a href="#TD-07">TD-07</a></td><td>신규 개발 환경에서 테스트 재현 (jsdom 저장소 밖)</td><td>P0</td><td>Open</td><td><a href="#MOD-20">MOD-20</a></td><td><a href="#PH-1">PH-1</a></td><td></td><td>심층분석 T07</td></tr>
+<tr id="TD-07" data-status="Resolved"><td><a href="#TD-07">TD-07</a></td><td>신규 개발 환경에서 테스트 재현 (jsdom 저장소 밖)</td><td>P0</td><td>Resolved</td><td><a href="#MOD-20">MOD-20</a></td><td><a href="#PH-1">PH-1</a></td><td>C06 D-057 · package.json devDependencies jsdom 30.0.1 · tests/test-db.mjs · CI npm ci → npm test · 새 clone 에서 npm ci &amp;&amp; npm test 통과</td><td>심층분석 T07</td></tr>
 <tr id="TD-08" data-status="Open"><td><a href="#TD-08">TD-08</a></td><td>업무 Entity와 관계형 DB 설계</td><td>P1</td><td>Open</td><td><a href="#MOD-19">MOD-19</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T08</td></tr>
 <tr id="TD-09" data-status="Open"><td><a href="#TD-09">TD-09</a></td><td>문항 버전과 응시 이력 분리</td><td>P1</td><td>Open</td><td><a href="#MOD-19">MOD-19</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T09</td></tr>
 <tr id="TD-10" data-status="Open"><td><a href="#TD-10">TD-10</a></td><td>Store와 대형 화면 모듈 리팩터링</td><td>P1</td><td>Open</td><td><a href="#MOD-01">MOD-01</a><br><a href="#MOD-10">MOD-10</a><br><a href="#MOD-09">MOD-09</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T10</td></tr>
@@ -409,10 +409,10 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <p>배포 = <code>develop → main</code> PR (Vercel 자동). 규칙 <a href="#POL-13">POL-13</a>. 배포 주소 https://2026-ax-ton.vercel.app. Release(REL) 레지스트리는 <span class="undef">미정의</span> — 첫 baseline 태그부터 기록합니다.</p>
 </section>
 <section id="s-operations"><h2>22. Operation &amp; Maintenance · 운영</h2>
-<p>운영 책임자 yesol (운영 인수 결정 — PR #65). 규칙 <a href="#POL-14">POL-14</a>, 체크리스트 <code>docs/documentations/20_기술명세/A04_운영준비-체크리스트.md</code>. 장애(INC) 기록: <span class="undef">미정의</span> — 아직 기록된 장애가 없습니다.</p>
+<p>운영 책임자 yesol (C06 D-056). 규칙 <a href="#POL-14">POL-14</a>, 체크리스트 <code>docs/documentations/20_기술명세/A04_운영준비-체크리스트.md</code>. 장애(INC) 기록: <span class="undef">미정의</span> — 아직 기록된 장애가 없습니다.</p>
 </section>
 <section id="s-onboarding"><h2>23. Developer Onboarding · 시작하기</h2>
-<ol><li><code>AGENTS.md</code> 를 읽는다 (사람·에이전트 공통 입구)</li><li><code>npm ci</code> → <code>npm test</code> (jsdom 재현은 PH-1 전까지 CLAUDE.md 「회귀 검사」 방식)</li><li><code>src/index.html</code> 을 브라우저로 열고 「예시 데이터 채우기」</li><li>작업 유형에 맞는 Skill(<a href="#SK-01">SK-01</a>부터)을 따른다</li><li>레지스트리를 고쳤으면 <code>node scripts/engineering.mjs guide</code></li></ol>
+<ol><li><code>AGENTS.md</code> 를 읽는다 (사람·에이전트 공통 입구)</li><li><code>npm ci</code> → <code>npm test</code> (jsdom 은 devDependencies — C06 D-057)</li><li><code>src/index.html</code> 을 브라우저로 열고 「예시 데이터 채우기」</li><li>작업 유형에 맞는 Skill(<a href="#SK-01">SK-01</a>부터)을 따른다</li><li>레지스트리를 고쳤으면 <code>node scripts/engineering.mjs guide</code></li></ol>
 </section>
 <section id="s-roadmap"><h2>24. Refactoring Roadmap · 로드맵</h2>
 <table><thead><tr><th>ID</th><th>Phase</th><th>주</th><th>심층분석 단계</th><th>목적</th><th>선행</th><th>완료 기준</th><th>과제</th><th>상태</th></tr></thead><tbody>

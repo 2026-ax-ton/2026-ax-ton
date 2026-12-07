@@ -48,7 +48,7 @@
 
 ## 10. 테스트·Quality Gate
 `npm test` 가 전부 통과해야 머지됩니다 (CI 필수 검사, engineering check 포함). Gate 18개: `engineering/quality-gates.json`.
-jsdom 은 지금 저장소 밖에 있습니다: `NODE_PATH=~/jsdom-box/node_modules node tests/run-all.js` (TD-07 에서 `npm ci` 로 바꿀 예정).
+처음 한 번 `npm ci` (jsdom 은 `devDependencies`, C06 D-057).
 
 ## 11. 국제 표준·보안·안전
 AI 결과는 `waiting`, 승인은 사람만 · 검수된 문구만 안전 지시 · 신고는 익명 · "면책" 표현 금지 (POL-09).
