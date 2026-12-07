@@ -21,6 +21,7 @@ import { json, fail, log, guardBasic, parseJson } from './_shared.mjs';
 import { getSql, authed, withDb } from './_db.mjs';
 import { mergeList, canReplaceDoc, LIST_KEYS, DOC_KEYS } from './_merge.mjs';
 import { firstCourseProblem } from './_courses.mjs';
+import { gradeIncoming } from './_grade.mjs';
 
 export const config = { maxDuration: 30 };
 
@@ -169,7 +170,15 @@ async function pushOnce(sql, account, key, incoming, baseVersion, cors) {
     const allow = (key === 'progress' && account.role === 'worker')
       ? (row) => row && row.workerId === account.user_id
       : null;
-    const r = mergeList(key, base, incoming, allow);
+    /* 🆕 2026-12-07 ★ 점수·통과는 서버가 교육 정답으로 다시 매긴다 (심층분석 T02 · SEC-01, _grade.mjs) */
+    let toMerge = incoming;
+    if (key === 'progress') {
+      const cs = await sql`
+        select data, version from docs
+         where workplace_id = ${account.workplace_id} and key = ${'courses'}`;
+      toMerge = gradeIncoming(incoming, base, cs && cs[0] && cs[0].data, new Date().toISOString());
+    }
+    const r = mergeList(key, base, toMerge, allow);
     merged = r.list;
     dropped = r.dropped;
   } else {

@@ -214,7 +214,8 @@ console.log = () => {};
   const all = await get('progress', ADMIN);
   const mine = all.data.progress.data.find((r) => r.workerId === 'W-4821-07');
   eq('다시 푼 최신 결과가 남는다', mine.quiz.attempt, 2);
-  ok('★ 느린 기기가 올린 옛 기록이 새 기록을 지우지 않는다', mine.quiz.passed === true);
+  /* (2026-12-07 T02 — 점수·통과는 서버가 매기므로 여기서는 「어느 기록이 남았나」만 본다) */
+  eq('★ 느린 기기가 올린 옛 기록이 새 기록을 지우지 않는다', mine.quiz.at, '2026-11-01T03:30:00.000Z');
 }
 
 /* ===================================================================
@@ -455,6 +456,66 @@ console.log = () => {};
 
   const client = fs.readFileSync(new URL('../src/assets/store.js', import.meta.url), 'utf8');
   ok('★ 기기는 5xx 를 버리지 않고 쌓아 둔다', client.includes("if (r.status >= 500) { if (setState('offline')) fire([]); return; }"));
+}
+
+/* ===================================================================
+   11. 🆕 2026-12-07 ★ 점수·통과는 서버가 매긴다 (심층분석 T02 · SEC-01 · TD-02)
+   =================================================================== */
+{
+  const G = await import('../api/_grade.mjs');
+  const quiz = [
+    { id: 'g1', type: 'choice', options: ['a', 'b', 'c'], answer: 2 },
+    { id: 'g2', type: 'hotspot', answer: { x: 50, y: 50, r: 10 } },
+    { id: 'g3', type: 'match', pairs: [['손', '장갑'], ['눈', '보안경']] },
+    { id: 'g4', type: 'orbit-hotspot', frames: ['a', 'b'], answers: [null, { x: 20, y: 20, r: 8 }] },
+    { id: 'g0', type: 'choice', options: ['a', 'b'], answer: 0, retired: true },
+  ];
+  const cur = (await get('courses', ADMIN)).data.courses.data;
+  eq('채점용 교육 저장', (await put('courses', { data: cur.concat({ id: 'c-grade', title: '채점', equipmentId: 'e-press3', quiz }) }, ADMIN)).status, 200);
+
+  const asked = ['g1', 'g2', 'g3', 'g4'];
+  const right = [{ pick: 2 }, { x: 52, y: 47 }, { links: { 0: 0, 1: 1 } }, { x: 21, y: 19, view: 1 }];
+  const row = (q) => ({ workerId: 'W-4821-07', courseId: 'c-grade', lang: 'km', learnedAt: '2026-12-07T00:00:00.000Z', quiz: q });
+  const mineOf = async () => (await get('progress', W07)).data.progress.data.find((r) => r.courseId === 'c-grade');
+
+  /* 1) 전부 맞힌 응답 — 기기가 0점이라 적어 보내도 서버가 100점으로 */
+  await put('progress', { data: [row({ score: 0, passed: false, answers: [0, 0, 0, 0], responses: right, asked, at: '2026-12-07T00:01:00.000Z' })] }, W07);
+  let m = await mineOf();
+  eq('★ 맞힌 응답이면 서버가 통과로 매긴다', m.quiz.score + '|' + m.quiz.passed, '100|true');
+  eq('문항별 맞음도 서버가 다시', m.quiz.answers.join(''), '1111');
+  eq('누가 매겼나 남는다', m.quiz.gradedBy, 'server');
+  ok('매긴 시각은 서버 시각', typeof m.quiz.gradedAt === 'string' && m.quiz.gradedAt !== m.quiz.at);
+
+  /* 2) ★★ 조작 — 틀린 응답에 「100점 통과」 를 적어 보낸다 */
+  const wrong = [{ pick: 0 }, { x: 90, y: 90 }, { links: { 0: 1, 1: 0 } }, { x: 21, y: 19, view: 0 }];
+  await put('progress', { data: [row({ score: 100, passed: true, answers: [1, 1, 1, 1], responses: wrong, asked, at: '2026-12-07T00:02:00.000Z' })] }, W07);
+  m = await mineOf();
+  eq('★★ 기기가 100점이라 우겨도 틀린 응답이면 0점 미통과', m.quiz.score + '|' + m.quiz.passed + '|' + m.quiz.answers.join(''), '0|false|0000');
+
+  /* 3) ★★ 응답 없이 통과만 */
+  await put('progress', { data: [row({ score: 100, passed: true, answers: [1, 1, 1, 1], asked, at: '2026-12-07T00:03:00.000Z' })] }, W07);
+  m = await mineOf();
+  eq('★★ 응답 없는 통과는 남기지 않는다', m.quiz.passed + '|' + m.quiz.unverified, 'false|no_responses');
+
+  /* 4) ★★ 쉬운 문항 하나만 냈다고 우긴다 */
+  await put('progress', { data: [row({ score: 100, passed: true, answers: [1], responses: [{ pick: 2 }], asked: ['g1'], at: '2026-12-07T00:04:00.000Z' })] }, W07);
+  m = await mineOf();
+  eq('★★ 낸 문항을 빼먹으면 미통과', m.quiz.passed + '|' + m.quiz.unverified, 'false|asked_mismatch');
+
+  /* 5) 같은 기록을 다시 보내면 (대기열 재전송) 그대로 — 서버가 매긴 것을 다시 매기지 않는다 */
+  await put('progress', { data: [row({ score: 0, passed: false, answers: [], responses: right, asked, at: '2026-12-07T00:05:00.000Z' })] }, W07);
+  const graded = await mineOf();
+  await put('progress', { data: [graded] }, W07);
+  eq('★ 서버가 매긴 기록을 그대로 다시 보내면 그대로', JSON.stringify((await mineOf()).quiz), JSON.stringify(graded.quiz));
+
+  /* 단위 — 유형별 */
+  eq('내린 문항은 안 냈어도 된다', G.gradeQuiz({ asked, responses: right }, { quiz }, 'now').passed, true);
+  eq('없는 교육이면 미통과', G.gradeQuiz({ asked, responses: right }, null, 'now').unverified, 'no_course');
+  eq('orbit — 정답이 안 보이는 장면은 틀림', G.isRight(quiz[3], { x: 20, y: 20, view: 0 }), false);
+  eq('통과 기준은 화면과 같다 (100)', G.PASS_SCORE, 100);
+  const qsrc = fs.readFileSync(new URL('../src/worker/quiz.js', import.meta.url), 'utf8');
+  ok('★ 화면 PASS_SCORE 도 100 — 둘이 어긋나면 이 검사가 잡는다', qsrc.includes('var PASS_SCORE = 100;'));
+  ok('★ 화면은 실제로 고른 것을 보낸다 (responses)', qsrc.includes('responses: run.responses.slice()'));
 }
 
 db.setSqlForTest(null);
