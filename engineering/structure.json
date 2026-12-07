@@ -1,0 +1,24 @@
+{
+  "$comment": "현재 구조와 목표 구조 (마스터 프롬프트 §6). Phase 0 에서는 폴더를 옮기지 않는다 — 재배치는 PH-6 에서 Migration Mapping 과 함께. current 의 폴더는 engineering check 가 존재를 확인한다 (QG-01).",
+  "version": "1.0.0",
+  "updated": "2026-12-07",
+  "current": [
+    { "path": "src", "role": "브라우저 화면 (정적, 의존성 0, file:// 동작)" },
+    { "path": "src/worker", "role": "노동자 화면 6개" },
+    { "path": "src/admin", "role": "담당자·운영자 화면" },
+    { "path": "src/assets", "role": "공용 스크립트·스타일" },
+    { "path": "api", "role": "Vercel 서버 함수 (.mjs)" },
+    { "path": "db/migrations", "role": "DB 스키마 변경 (유일한 경로)" },
+    { "path": "tests", "role": "jsdom 화면 검사 + api 함수 검사" },
+    { "path": "scripts", "role": "운영·측정·생성 도구" },
+    { "path": "docs/documentations", "role": "정본 문서 (C·S·A·P·D)" },
+    { "path": "engineering", "role": "Engineering Governance 레지스트리·Guide (Phase 0 신설)" },
+    { "path": ".claude/skills", "role": "Engineering Skill 12개 (Phase 0 신설)" },
+    { "path": ".github", "role": "CI·CODEOWNERS·rulesets·PR 템플릿" }
+  ],
+  "target": [
+    { "path": "src/domain · src/features · src/shared", "from": "src/assets/store.js · src/admin/content.js 등 대형 파일", "when": "PH-6 (TD-10)", "status": "Proposed" },
+    { "path": "tests/unit · tests/integration", "from": "tests/test-*", "when": "PH-7 (TD-17)", "status": "Proposed" },
+    { "path": "db/migrations/00N_*.sql (정규화 테이블)", "from": "docs JSONB", "when": "PH-6 (TD-08·TD-09)", "status": "Proposed" }
+  ]
+}

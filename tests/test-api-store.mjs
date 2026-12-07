@@ -15,6 +15,7 @@
    근거:   A02 §14.4 (표 14-3) · §14.5 · C05 P-4 */
 
 import { createRequire } from 'module';
+import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const { ok, eq, report } = require('./harness');
 
@@ -61,18 +62,24 @@ function makeDb() {
       return Promise.resolve(data.library.map((r) => ({ ...r })));
     }
     if (q.startsWith('insert into docs')) {
-      const [wp, key, raw] = vals;
+      /* 🆕 T03 — 읽기와 쓰기 사이에 다른 기기가 끼어든 것처럼 만든다 (한 번) */
+      if (data.race) { const f = data.race; data.race = null; f(); }
+      const [wp, key, raw, expected] = vals;
       const parsed = JSON.parse(raw);
       const row = data.docs.find((r) => r.workplace_id === wp && r.key === key);
+      /* 조건부 쓰기 — 읽은 판과 다르면 0행 (on conflict … where docs.version = ?) */
+      if (row && row.version !== expected) return Promise.resolve([]);
       if (row) { row.data = parsed; row.version += 1; }
       else data.docs.push({ workplace_id: wp, key, data: parsed, version: 1 });
       const now = data.docs.find((r) => r.workplace_id === wp && r.key === key);
       return Promise.resolve([{ data: now.data, version: now.version }]);
     }
     if (q.startsWith('insert into library')) {
-      const [id, raw] = vals;
+      if (data.race) { const f = data.race; data.race = null; f(); }
+      const [id, raw, expected] = vals;
       const parsed = JSON.parse(raw);
       const row = data.library.find((r) => r.id === id);
+      if (row && row.version !== expected) return Promise.resolve([]);
       if (row) { row.data = parsed; row.version += 1; }
       else data.library.push({ id, data: parsed, version: 1 });
       return Promise.resolve([{ version: data.library.find((r) => r.id === id).version }]);
@@ -207,7 +214,8 @@ console.log = () => {};
   const all = await get('progress', ADMIN);
   const mine = all.data.progress.data.find((r) => r.workerId === 'W-4821-07');
   eq('다시 푼 최신 결과가 남는다', mine.quiz.attempt, 2);
-  ok('★ 느린 기기가 올린 옛 기록이 새 기록을 지우지 않는다', mine.quiz.passed === true);
+  /* (2026-12-07 T02 — 점수·통과는 서버가 매기므로 여기서는 「어느 기록이 남았나」만 본다) */
+  eq('★ 느린 기기가 올린 옛 기록이 새 기록을 지우지 않는다', mine.quiz.at, '2026-11-01T03:30:00.000Z');
 }
 
 /* ===================================================================
@@ -400,6 +408,114 @@ console.log = () => {};
   /* 이미 저장된 옛 교육은 다시 보지 않는다 — 설비를 나중에 지워도 교육 저장이 통째로 막히지 않는다 */
   eq('★ 바뀌지 않은 옛 교육은 검사하지 않는다', C.firstCourseProblem([{ id: 'old', equipmentId: 'gone' }], [{ id: 'old', equipmentId: 'gone' }], ['e1']), null);
   eq('옛 수동 교육(위험 연결 없음)은 통과', C.courseProblem({ id: 'm', equipmentId: 'e1', quiz: [{ id: 'q1', type: 'choice' }] }, ['e1']), '');
+}
+
+/* ===================================================================
+   10. 🆕 2026-12-07 ★ 읽기와 쓰기 사이에 끼어들어도 잃지 않는다 (심층분석 T03 · TD-03)
+   =================================================================== */
+{
+  const src = fs.readFileSync(new URL('../api/store.mjs', import.meta.url), 'utf8');
+  ok('★ docs 쓰기는 읽은 판일 때만 (where docs.version =)', src.includes('where docs.version = ${serverVersion}'));
+  ok('★ library 쓰기도 문구마다 판을 본다', src.includes('where library.version = '));
+
+  /* 노동자 07 이 보내는 사이, 같은 사업장 노동자 11 의 기록이 먼저 들어간다 */
+  const before = (fake.data.docs.find((r) => r.workplace_id === WP_A && r.key === 'progress') || {}).version || 0;
+  const mine = { workerId: 'W-4821-07', courseId: 'c-race', lang: 'km', learnedAt: '2026-12-07T01:00:00.000Z' };
+  const theirs = { workerId: 'W-4821-11', courseId: 'c-race', lang: 'id', learnedAt: '2026-12-07T01:00:01.000Z' };
+  fake.data.race = () => {
+    const row = fake.data.docs.find((r) => r.workplace_id === WP_A && r.key === 'progress');
+    row.data = row.data.concat(theirs); row.version += 1;
+  };
+  const r = await put('progress', { data: [mine], baseVersion: before }, W07);
+  eq('끼어들어도 200 (다시 읽어 합쳤다)', r.status, 200);
+  const row = fake.data.docs.find((x) => x.workplace_id === WP_A && x.key === 'progress');
+  ok('★★ 내 기록이 남았다', row.data.some((x) => x.workerId === 'W-4821-07' && x.courseId === 'c-race'));
+  ok('★★ 끼어든 남의 기록도 남았다 (덮어쓰지 않았다)', row.data.some((x) => x.workerId === 'W-4821-11' && x.courseId === 'c-race'));
+  eq('판은 두 번 올랐다 (끼어든 것 + 내 것)', row.version, before + 2);
+
+  /* 한 덩어리(setup)는 끼어들면 409 — 기기가 당겨와 다시 보낸다 */
+  const sv = fake.data.docs.find((x) => x.workplace_id === WP_A && x.key === 'setup').version;
+  fake.data.race = () => { const s = fake.data.docs.find((x) => x.workplace_id === WP_A && x.key === 'setup'); s.data = { site: { name: '먼저' } }; s.version += 1; };
+  const r2 = await put('setup', { data: { site: { name: '나중' } }, baseVersion: sv }, ADMIN);
+  eq('★ setup 은 끼어들면 409 stale', r2.status + '|' + (r2.data && r2.data.error), '409|stale');
+  eq('먼저 들어간 setup 이 그대로다', fake.data.docs.find((x) => x.workplace_id === WP_A && x.key === 'setup').data.site.name, '먼저');
+
+  /* 문구 라이브러리 — 같은 문구를 운영자 둘이 */
+  await put('library', { data: [{ id: 'ph-race', ko: '처음', status: 'draft' }] }, OPER);
+  fake.data.race = () => { const l = fake.data.library.find((x) => x.id === 'ph-race'); l.version += 1; };
+  eq('★ 문구가 끼어들어도 다시 읽어 저장한다', (await put('library', { data: [{ id: 'ph-race', ko: '고침', status: 'draft' }] }, OPER)).status, 200);
+
+  /* 계속 지면 503 — 기기는 버리지 않고 다시 보낸다 */
+  let n = 0;
+  const forever = () => { n++; const p = fake.data.docs.find((x) => x.workplace_id === WP_A && x.key === 'progress'); p.version += 1; fake.data.race = forever; };
+  fake.data.race = forever;
+  const r3 = await put('progress', { data: [mine] }, W07);
+  fake.data.race = null;
+  eq('★ 계속 지면 503 busy (409 아님 — 409 면 기기가 아직 안 보낸 행을 서버 것으로 덮는다)', r3.status + '|' + (r3.data && r3.data.error), '503|busy');
+  eq('재시도는 상한까지만 (5번)', n, 5);
+
+  const client = fs.readFileSync(new URL('../src/assets/store.js', import.meta.url), 'utf8');
+  ok('★ 기기는 5xx 를 버리지 않고 쌓아 둔다', client.includes("if (r.status >= 500) { if (setState('offline')) fire([]); return; }"));
+}
+
+/* ===================================================================
+   11. 🆕 2026-12-07 ★ 점수·통과는 서버가 매긴다 (심층분석 T02 · SEC-01 · TD-02)
+   =================================================================== */
+{
+  const G = await import('../api/_grade.mjs');
+  const quiz = [
+    { id: 'g1', type: 'choice', options: ['a', 'b', 'c'], answer: 2 },
+    { id: 'g2', type: 'hotspot', answer: { x: 50, y: 50, r: 10 } },
+    { id: 'g3', type: 'match', pairs: [['손', '장갑'], ['눈', '보안경']] },
+    { id: 'g4', type: 'orbit-hotspot', frames: ['a', 'b'], answers: [null, { x: 20, y: 20, r: 8 }] },
+    { id: 'g0', type: 'choice', options: ['a', 'b'], answer: 0, retired: true },
+  ];
+  const cur = (await get('courses', ADMIN)).data.courses.data;
+  eq('채점용 교육 저장', (await put('courses', { data: cur.concat({ id: 'c-grade', title: '채점', equipmentId: 'e-press3', quiz }) }, ADMIN)).status, 200);
+
+  const asked = ['g1', 'g2', 'g3', 'g4'];
+  const right = [{ pick: 2 }, { x: 52, y: 47 }, { links: { 0: 0, 1: 1 } }, { x: 21, y: 19, view: 1 }];
+  const row = (q) => ({ workerId: 'W-4821-07', courseId: 'c-grade', lang: 'km', learnedAt: '2026-12-07T00:00:00.000Z', quiz: q });
+  const mineOf = async () => (await get('progress', W07)).data.progress.data.find((r) => r.courseId === 'c-grade');
+
+  /* 1) 전부 맞힌 응답 — 기기가 0점이라 적어 보내도 서버가 100점으로 */
+  await put('progress', { data: [row({ score: 0, passed: false, answers: [0, 0, 0, 0], responses: right, asked, at: '2026-12-07T00:01:00.000Z' })] }, W07);
+  let m = await mineOf();
+  eq('★ 맞힌 응답이면 서버가 통과로 매긴다', m.quiz.score + '|' + m.quiz.passed, '100|true');
+  eq('문항별 맞음도 서버가 다시', m.quiz.answers.join(''), '1111');
+  eq('누가 매겼나 남는다', m.quiz.gradedBy, 'server');
+  ok('매긴 시각은 서버 시각', typeof m.quiz.gradedAt === 'string' && m.quiz.gradedAt !== m.quiz.at);
+
+  /* 2) ★★ 조작 — 틀린 응답에 「100점 통과」 를 적어 보낸다 */
+  const wrong = [{ pick: 0 }, { x: 90, y: 90 }, { links: { 0: 1, 1: 0 } }, { x: 21, y: 19, view: 0 }];
+  await put('progress', { data: [row({ score: 100, passed: true, answers: [1, 1, 1, 1], responses: wrong, asked, at: '2026-12-07T00:02:00.000Z' })] }, W07);
+  m = await mineOf();
+  eq('★★ 기기가 100점이라 우겨도 틀린 응답이면 0점 미통과', m.quiz.score + '|' + m.quiz.passed + '|' + m.quiz.answers.join(''), '0|false|0000');
+
+  /* 3) ★★ 응답 없이 통과만 */
+  await put('progress', { data: [row({ score: 100, passed: true, answers: [1, 1, 1, 1], asked, at: '2026-12-07T00:03:00.000Z' })] }, W07);
+  m = await mineOf();
+  eq('★★ 응답 없는 통과는 남기지 않는다', m.quiz.passed + '|' + m.quiz.unverified, 'false|no_responses');
+
+  /* 4) ★★ 쉬운 문항 하나만 냈다고 우긴다 */
+  await put('progress', { data: [row({ score: 100, passed: true, answers: [1], responses: [{ pick: 2 }], asked: ['g1'], at: '2026-12-07T00:04:00.000Z' })] }, W07);
+  m = await mineOf();
+  eq('★★ 낸 문항을 빼먹으면 미통과', m.quiz.passed + '|' + m.quiz.unverified, 'false|asked_mismatch');
+
+  /* 5) 같은 기록을 다시 보내면 (대기열 재전송) 그대로 — 서버가 매긴 것을 다시 매기지 않는다 */
+  await put('progress', { data: [row({ score: 0, passed: false, answers: [], responses: right, asked, at: '2026-12-07T00:05:00.000Z' })] }, W07);
+  const graded = await mineOf();
+  await put('progress', { data: [graded] }, W07);
+  eq('★ 서버가 매긴 기록을 그대로 다시 보내면 그대로', JSON.stringify((await mineOf()).quiz), JSON.stringify(graded.quiz));
+
+  /* 단위 — 유형별 */
+  eq('내린 문항은 안 냈어도 된다', G.gradeQuiz({ asked, responses: right }, { quiz }, 'now').passed, true);
+  eq('없는 교육이면 미통과', G.gradeQuiz({ asked, responses: right }, null, 'now').unverified, 'no_course');
+  eq('orbit — 정답이 안 보이는 장면은 틀림', G.isRight(quiz[3], { x: 20, y: 20, view: 0 }), false);
+  eq('통과 기준은 화면과 같다 (100)', G.PASS_SCORE, 100);
+  const qsrc = fs.readFileSync(new URL('../src/worker/quiz.js', import.meta.url), 'utf8');
+  ok('★ 화면 PASS_SCORE 도 100 — 둘이 어긋나면 이 검사가 잡는다', qsrc.includes('var PASS_SCORE = 100;'));
+  ok('★ 화면은 실제로 고른 것을 보낸다 (responses)', qsrc.includes('responses: run.responses.slice()'));
 }
 
 db.setSqlForTest(null);

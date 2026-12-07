@@ -15,5 +15,8 @@
   "dependencies": {
     "@neondatabase/serverless": "1.2.0",
     "@vercel/blob": "2.8.2"
+  },
+  "devDependencies": {
+    "jsdom": "30.0.1"
   }
 }
