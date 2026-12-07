@@ -1,0 +1,30 @@
+{
+  "$comment": "레지스트리마다 ID 형식과 필수 필드. scripts/engineering.mjs validate 가 이 파일만 보고 검사한다 (의존성 0이라 JSON Schema 전체 대신 이 최소 규칙을 쓴다). 2026-12-07 Phase 0.",
+  "version": "1.0.0",
+  "registries": {
+    "policies":      { "file": "engineering/policies.json",              "idPattern": "^POL-\\d{2}$",   "required": ["id", "name", "purpose", "scope", "owner", "status", "verification", "version"] },
+    "lifecycle":     { "file": "engineering/lifecycle.json",             "idPattern": "^L\\d{2}$",      "required": ["id", "name", "purpose", "entry", "exit", "skills", "gates", "c04"] },
+    "modules":       { "file": "engineering/registries/modules.json",    "idPattern": "^MOD-\\d{2}$",   "required": ["id", "name", "purpose", "paths", "owner", "status"] },
+    "interfaces":    { "file": "engineering/registries/interfaces.json", "idPattern": "^IF-\\d{2}$",    "required": ["id", "name", "kind", "module", "status"] },
+    "dataModels":    { "file": "engineering/registries/data-models.json","idPattern": "^DM-\\d{2}$",    "required": ["id", "name", "kind", "source", "owner"] },
+    "risks":         { "file": "engineering/registries/risks.json",      "idPattern": "^(RSK|TD)-\\d{2}$", "required": ["id", "title", "priority", "status", "source"] },
+    "standards":     { "file": "engineering/registries/standards.json",  "idPattern": "^(STD|CTRL)-\\d{2}$", "required": ["id", "name", "level"] },
+    "agents":        { "file": "engineering/registries/agents.json",     "idPattern": "^(EA|AGT)-\\d{2}$", "required": ["id", "name", "responsibility", "status"] },
+    "skills":        { "file": "engineering/registries/skills.json",     "idPattern": "^SK-\\d{2}$",    "required": ["id", "name", "path", "lifecycle"] },
+    "qualityGates":  { "file": "engineering/quality-gates.json",         "idPattern": "^QG-\\d{2}$",    "required": ["id", "name", "mode", "tool", "pass"] },
+    "roadmap":       { "file": "engineering/roadmap.json",               "idPattern": "^PH-\\d$",       "required": ["id", "name", "purpose", "exit", "status"] },
+    "readiness":     { "file": "engineering/readiness.json",             "idPattern": "^DOD-\\d{2}$",   "required": ["id", "criterion", "status", "evidence"] }
+  },
+  "enums": {
+    "status": ["Confirmed", "Inferred", "Proposed", "Unknown", "Not Implemented", "Verification Required", "Open", "In Progress", "Resolved", "Active", "Candidate", "Implemented", "Planned", "Done", "Pass", "Fail"],
+    "priority": ["P0", "P1", "P2"],
+    "level": ["L0", "L1", "L2", "L3", "L4", "L5"],
+    "mode": ["auto", "manual", "planned"]
+  },
+  "externalIds": {
+    "$comment": "이 프로젝트에 이미 있는 ID. 레지스트리로 복제하지 않고 원문 문서에서 읽어 존재만 확인한다 (단일 출처, C03 §3).",
+    "requirement": { "pattern": "^US-\\d{2}$",               "source": "docs/documentations/40_캡스톤산출물/D04_프로덕트백로그.md", "match": "\\| (US-\\d{2}) \\|" },
+    "adr":         { "pattern": "^D-\\d{3}$",                "source": "docs/documentations/00_개발컨벤션/C06_결정기록.md",       "match": "### (D-\\d{3})" },
+    "testCase":    { "pattern": "^STC-[A-Z0-9]+(-\\d{3})?$", "source": "docs/documentations/40_캡스톤산출물/D07_시험결과서.md",   "match": "(STC-[A-Z0-9]+(?:-\\d{3})?)" }
+  }
+}

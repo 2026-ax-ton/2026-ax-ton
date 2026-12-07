@@ -123,8 +123,13 @@ ok('인덱스도 if not exists 로 만든다',
   ok('Blob 도 버전을 고정한다', /^\d+\.\d+\.\d+$/.test(pkg.dependencies['@vercel/blob']), pkg.dependencies['@vercel/blob']);
   ok('★ Blob 라이브러리는 부를 때만 불러온다 (검사는 npm install 없이 돈다)',
     !/^import .*@vercel\/blob/m.test(fs.readFileSync(path.join(ROOT, 'api/scans.mjs'), 'utf8')));
-  eq('개발용 의존성은 두지 않는다 (jsdom 은 저장소 밖)',
-    Object.keys(pkg.devDependencies || {}).length, 0);
+  /* 2026-12-07 (C06 D-057, 심층분석 T07) — 새 환경에서 `npm ci && npm test` 로 재현되게 jsdom 을 개발용 의존성으로 들였다.
+     검사 도구 하나뿐이고 버전을 고정한다. 브라우저 src/ 와 서버 api/ 는 jsdom 을 부르지 않는다. */
+  eq('★ 개발용 의존성은 jsdom 하나뿐이다 (D-057)', Object.keys(pkg.devDependencies || {}).join(','), 'jsdom');
+  ok('jsdom 도 버전을 고정한다', /^\d+\.\d+\.\d+$/.test((pkg.devDependencies || {}).jsdom || ''), (pkg.devDependencies || {}).jsdom);
+  ok('★ api/ 와 src/ 는 jsdom 을 부르지 않는다',
+    ['api', 'src'].every((d) => fs.readdirSync(path.join(ROOT, d), { recursive: true }).filter((f) => /\.m?js$/.test(f))
+      .every((f) => !/require\(['"]jsdom|from ['"]jsdom/.test(fs.readFileSync(path.join(ROOT, d, f), 'utf8')))));
 
   /* ★ 함정 — 루트에 "type": "module" 을 넣으면 tests/*.js(CommonJS)가 전부 깨진다.
      서버 함수는 .mjs 확장자로 이미 구분돼 있어서 필요가 없다. */
