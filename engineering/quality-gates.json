@@ -1,0 +1,25 @@
+{
+  "$comment": "Quality Gate QG-01~18 (마스터 프롬프트 §21). mode: auto = 지금 CI 에서 돈다 · manual = 사람 판단 (스크립트 성공으로 대신하지 않는다) · planned = 아직 자동화 안 됨. tool 의 파일은 engineering check 가 존재를 확인한다.",
+  "version": "1.0.0",
+  "updated": "2026-12-07",
+  "items": [
+    { "id": "QG-01", "name": "Directory Structure", "mode": "auto", "applies": "모든 PR", "target": "engineering/structure.json 의 현재 폴더", "tool": "scripts/engineering.mjs check", "pass": "현재 구조로 적힌 폴더가 모두 존재", "onFail": "structure.json 또는 폴더를 고친다", "evidence": "CI 로그", "owner": "yesol" },
+    { "id": "QG-02", "name": "File Creation Policy", "mode": "manual", "applies": "새 파일이 생기는 PR", "target": "새 파일", "tool": ".github/pull_request_template.md", "pass": "PR 에 새 파일 생성 근거(기존 재사용 불가 이유)", "onFail": "기존 모듈에 합친다", "evidence": "PR 본문", "owner": "yesol" },
+    { "id": "QG-03", "name": "Duplicate Code", "mode": "planned", "applies": "Level 3 이상", "target": "src/ · api/", "tool": "없음 (PH-2 에서 검토)", "pass": "-", "onFail": "-", "evidence": "-", "owner": "yesol" },
+    { "id": "QG-04", "name": "Module Dependency", "mode": "auto", "applies": "모든 PR", "target": "modules.json dependsOn", "tool": "scripts/engineering.mjs check", "pass": "없는 MOD 참조 0 · 순환 의존 0", "onFail": "레지스트리 수정", "evidence": "CI 로그", "owner": "yesol" },
+    { "id": "QG-05", "name": "Code Quality", "mode": "auto", "applies": "모든 PR", "target": "src/ 코드 규칙 (innerHTML·ES 모듈·이모지·제3자 요청)", "tool": "tests/run-all.js", "pass": "run-all 전부 통과", "onFail": "PR 머지 불가 (ruleset)", "evidence": "CI test.yml", "owner": "yesol" },
+    { "id": "QG-06", "name": "Unit Testing", "mode": "auto", "applies": "모든 PR", "target": "tests/test-*.js·mjs", "tool": "tests/run-all.js", "pass": "실패 0", "onFail": "머지 불가", "evidence": "CI test.yml", "owner": "yesol" },
+    { "id": "QG-07", "name": "Integration Testing", "mode": "planned", "applies": "DB·동기화 변경", "target": "실제 Postgres", "tool": "없음 — 지금은 Mock SQL (TD-17)", "pass": "-", "onFail": "-", "evidence": "-", "owner": "yesol" },
+    { "id": "QG-08", "name": "Regression Testing", "mode": "auto", "applies": "모든 PR", "target": "test-smoke.js 먼저 + 전체", "tool": "tests/run-all.js", "pass": "기존 검사 전부 통과", "onFail": "머지 불가", "evidence": "CI test.yml", "owner": "yesol" },
+    { "id": "QG-09", "name": "Interface Compatibility", "mode": "manual", "applies": "api/ · Store 키 모양 변경", "target": "IF·DM 레지스트리", "tool": ".github/pull_request_template.md", "pass": "데이터 모양 변경은 사용자 확인 + 읽는 화면 전부 확인", "onFail": "PR 보류", "evidence": "PR 본문", "owner": "yesol" },
+    { "id": "QG-10", "name": "Lifecycle Traceability", "mode": "auto", "applies": "모든 PR", "target": "레지스트리 간 ID 참조 · US/D-/STC 존재", "tool": "scripts/engineering.mjs trace", "pass": "오류 0 (경고는 허용, Guide 에 표시)", "onFail": "참조 수정", "evidence": "CI 로그", "owner": "yesol" },
+    { "id": "QG-11", "name": "Security", "mode": "auto", "applies": "모든 PR", "target": "비밀값 노출 · 인증", "tool": "tests/test-no-secrets.mjs", "pass": "통과 + Level 5 는 사람 검토", "onFail": "머지 불가", "evidence": "CI", "owner": "yesol" },
+    { "id": "QG-12", "name": "Compliance", "mode": "auto", "applies": "standards.json 변경", "target": "L3 이상 항목", "tool": "scripts/engineering.mjs check", "pass": "L3+ 에 evidence 있음", "onFail": "수준을 내린다", "evidence": "CI 로그", "owner": "yesol" },
+    { "id": "QG-13", "name": "Documentation Consistency", "mode": "auto", "applies": "docs·engineering 변경", "target": "레지스트리가 가리키는 파일 · Guide 최신 여부", "tool": "scripts/engineering.mjs check", "pass": "없는 파일 참조 0 · guide/index.html 이 레지스트리와 일치", "onFail": "node scripts/engineering.mjs guide 다시 실행", "evidence": "CI 로그", "owner": "yesol" },
+    { "id": "QG-14", "name": "Agent Evaluation", "mode": "manual", "applies": "모델·프롬프트 변경", "target": "AI 번역·문항·위험 지점", "tool": "scripts/measure-ai.mjs", "pass": "실측 결과를 PR 에 적음 (표본·조건 포함)", "onFail": "변경 보류", "evidence": "PR 본문", "owner": "yesol" },
+    { "id": "QG-15", "name": "Release Readiness", "mode": "manual", "applies": "develop→main", "target": "배포", "tool": "POL-13", "pass": "사용자 OK · sw VERSION · 배포 후 확인", "onFail": "Rollback (POL-13-R4)", "evidence": "PR 코멘트", "owner": "yesol" },
+    { "id": "QG-16", "name": "Translation Quality", "mode": "auto", "applies": "번역 관련 변경", "target": "검수 상태 경계", "tool": "tests/test-agent-boundary.js", "pass": "통과 + 의미 검증은 사람 (TD-12 전까지)", "onFail": "머지 불가", "evidence": "CI", "owner": "yesol" },
+    { "id": "QG-17", "name": "Safety Content Verification", "mode": "auto", "applies": "교육·문구·증빙 변경", "target": "reviewed 만 사용 · 면책 금지", "tool": "tests/test-library.js", "pass": "통과 + 전문가 검수는 미배정 (POL-09-R4)", "onFail": "머지 불가", "evidence": "CI", "owner": "yesol" },
+    { "id": "QG-18", "name": "Enterprise Data Isolation", "mode": "planned", "applies": "인증·Store·api 변경", "target": "사업장 간 데이터 · 로그아웃 후 로컬 데이터", "tool": "없음 — TD-04 에서 테스트 추가", "pass": "-", "onFail": "-", "evidence": "-", "owner": "yesol" }
+  ]
+}
