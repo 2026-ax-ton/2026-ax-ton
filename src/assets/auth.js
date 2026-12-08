@@ -9,8 +9,10 @@
         탭을 닫으면 로그아웃이다 (공용 폰 대응, A02 §14.3).
 
      ② 로컬 모드 (file:// · 서버에 닿지 못할 때)
-        예전 그대로의 목업이다. 비밀번호가 브라우저에 평문으로 들어간다.
-        감출 방법이 없고 감춘 척하는 게 더 나쁘므로 화면에 목업이라고 적는다.
+        목업이다. 🆕 2026-12-07 (심층분석 T01 · SEC-02 · C06 D-059)
+        · 이 기기에서 만든 계정은 비밀번호 원문 대신 **소금 친 SHA-256** 만 남긴다
+        · 원문이 남는 것은 시연 계정(demo: true, 비밀번호 1234 — 화면에 적힌 공개 값)뿐이다
+        · ★ 배포 주소(서버 모드)에서는 시연 계정으로 들어갈 수 없고, 이 기기 가입도 없다
         **이 길을 없애지 않는다** — 현장 시연은 제출 HTML 더블클릭이고(C08 §7),
         서버가 죽어도 교육은 계속돼야 한다 (C05 원칙 2).
 
@@ -133,6 +135,62 @@ var Auth = (function () {
     };
   }
 
+  /* ── 이 기기 계정의 비밀번호 (T01) ────────────────────────────────
+     화면 가드가 동기라 crypto.subtle(비동기) 대신 작은 SHA-256 을 둔다.
+     ponytail: 짧은 비밀번호는 기기를 손에 쥔 사람이 무차별 대입으로 풀 수 있다 —
+     목적은 「원문이 그대로 보이지 않게」 까지다. 진짜 계정은 서버 scrypt (A02 §14.3). */
+  function sha256(str) {
+    var s = unescape(encodeURIComponent(str));
+    var K = [], H = [], i, j;
+    function frac(x) { return ((x - Math.floor(x)) * 4294967296) | 0; }
+    for (var n = 2, c = 0; c < 64; n++) {
+      var prime = true;
+      for (j = 2; j * j <= n; j++) if (n % j === 0) { prime = false; break; }
+      if (prime) { if (c < 8) H[c] = frac(Math.pow(n, 1 / 2)); K[c++] = frac(Math.pow(n, 1 / 3)); }
+    }
+    var bytes = [];
+    for (i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i));
+    var bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    for (i = 7; i >= 0; i--) bytes.push(i > 3 ? 0 : (bitLen >>> (i * 8)) & 255);
+    function rotr(x, k) { return (x >>> k) | (x << (32 - k)); }
+    for (i = 0; i < bytes.length; i += 64) {
+      var w = [], a = H[0], b = H[1], cc = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (j = 0; j < 64; j++) {
+        if (j < 16) w[j] = (bytes[i + j * 4] << 24) | (bytes[i + j * 4 + 1] << 16) | (bytes[i + j * 4 + 2] << 8) | bytes[i + j * 4 + 3];
+        else {
+          var s0 = rotr(w[j - 15], 7) ^ rotr(w[j - 15], 18) ^ (w[j - 15] >>> 3);
+          var s1 = rotr(w[j - 2], 17) ^ rotr(w[j - 2], 19) ^ (w[j - 2] >>> 10);
+          w[j] = (w[j - 16] + s0 + w[j - 7] + s1) | 0;
+        }
+        var t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[j] + w[j]) | 0;
+        var t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & cc) ^ (b & cc))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = cc; cc = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + cc) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map(function (x) { return ('00000000' + (x >>> 0).toString(16)).slice(-8); }).join('');
+  }
+
+  function newSalt() {
+    var out = '';
+    var c = (typeof crypto !== 'undefined' && crypto.getRandomValues) ? crypto.getRandomValues(new Uint8Array(8)) : null;
+    for (var i = 0; i < 8; i++) out += ('0' + (c ? c[i] : Math.floor(Math.random() * 256)).toString(16)).slice(-2);
+    return out;
+  }
+
+  function hashPw(pw, salt) { return 'sha256:' + salt + ':' + sha256(salt + ':' + pw); }
+
+  function pwMatches(acc, pw) {
+    if (acc.pwHash) {
+      var parts = String(acc.pwHash).split(':');
+      return parts.length === 3 && hashPw(pw, parts[1]) === acc.pwHash;
+    }
+    return typeof acc.pw === 'string' && acc.pw === pw;
+  }
+
   function signup(input) {
     var userId = (input.userId || '').trim();
     var pw = input.pw || '';
@@ -141,6 +199,8 @@ var Auth = (function () {
     if (!userId) return { ok: false, reason: '아이디를 입력해 주세요.' };
     if (!pw) return { ok: false, reason: '비밀번호를 입력해 주세요.' };
     if (!Store.role(role)) return { ok: false, reason: '역할을 골라 주세요.' };
+    /* ★ 배포 주소에서는 이 기기에만 있는 계정을 만들지 않는다 — 진짜 계정은 서버에만 (T01) */
+    if (canServer()) return { ok: false, reason: '이 주소에서는 서버에만 가입할 수 있습니다. 서버에 닿을 때 다시 시도해 주세요.' };
 
     var list = Store.accounts.load();
     if (Store.findBy(list, 'userId', userId)) {
@@ -149,7 +209,7 @@ var Auth = (function () {
 
     var account = {
       userId: userId,
-      pw: pw,
+      pwHash: hashPw(pw, newSalt()),   // ★ 원문은 남기지 않는다 (T01 · SEC-02)
       role: role,
       name: (input.name || '').trim(),
       title: input.title || '',
@@ -171,8 +231,20 @@ var Auth = (function () {
 
     // 아이디가 없는 경우와 비밀번호가 틀린 경우를 구분해서 알려 주지 않는다.
     // 목업이라도 "그 아이디는 있다"를 흘리는 화면을 만들어 두면 그대로 굳는다.
-    if (!acc || acc.pw !== pw) {
+    if (!acc || !pwMatches(acc, pw)) {
       return { ok: false, reason: '아이디 또는 비밀번호가 맞지 않습니다.' };
+    }
+    /* ★ 배포 주소에서는 시연 계정(비밀번호가 공개된 1234)으로 들어가지 못한다 (T01).
+       서버에 닿지 못할 때 이 기기 계정으로 넘어가는 길이 시연 관리자 계정의 뒷문이 되지 않게 */
+    if (acc.demo && canServer()) {
+      return { ok: false, reason: '이 주소에서는 시연 계정을 쓸 수 없습니다. 서버 계정으로 로그인해 주세요.' };
+    }
+    /* 옛 계정(원문 비밀번호)은 맞게 들어온 김에 해시로 바꿔 둔다. 시연 계정은 공개 값이라 그대로 */
+    if (acc.pw && !acc.demo) {
+      Store.accounts.update(function (list) {
+        var a = Store.findBy(list, 'userId', acc.userId);
+        if (a) { a.pwHash = hashPw(pw, newSalt()); delete a.pw; }
+      });
     }
 
     var ok = Store.session.save({
