@@ -44,8 +44,8 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <section id="s-overview"><h2>1. Project Overview · 프로젝트 개요</h2>
 <p><b>SAFE-LANG</b> — 이주노동자 안전교육 이해도 검증 플랫폼. 정적 HTML + 바닐라 JS(<code>src/</code>, 의존성 0) · Vercel 서버 함수(<code>api/</code>) · Neon Postgres · Vercel Blob.</p>
 <div class="cards">
-<div><b>21</b>모듈</div><div><b>15</b>인터페이스</div><div><b>66</b>요구사항 (D04 US)</div><div><b>42</b>설계 결정 (C06)</div>
-<div><b>6</b>미해결 P0</div><div><b>26</b>미해결 위험·부채</div><div><b>11/18</b>자동 Quality Gate</div><div><b>20/20</b>Phase 0 DoD Pass</div>
+<div><b>21</b>모듈</div><div><b>15</b>인터페이스</div><div><b>66</b>요구사항 (D04 US)</div><div><b>43</b>설계 결정 (C06)</div>
+<div><b>4</b>미해결 P0</div><div><b>24</b>미해결 위험·부채</div><div><b>11/18</b>자동 Quality Gate</div><div><b>20/20</b>Phase 0 DoD Pass</div>
 </div><p class="note">숫자는 레지스트리에서 계산합니다. 테스트 통과율 같은 지표는 분모가 레지스트리에 없어 표시하지 않습니다.</p>
 </section>
 <section id="s-governance"><h2>2. Engineering Governance · 정책</h2>
@@ -217,7 +217,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 </tbody></table>
 </section>
 <section id="s-decisions"><h2>10. Architecture Decisions · 설계 결정</h2>
-<p>정본: <code>docs/documentations/00_개발컨벤션/C06_결정기록.md</code> — 결정 <b>42</b>개 (D-058 가 최신). 미해결 결정 목록 필드는 <span class="undef">미정의</span>.</p>
+<p>정본: <code>docs/documentations/00_개발컨벤션/C06_결정기록.md</code> — 결정 <b>43</b>개 (D-059 가 최신). 미해결 결정 목록 필드는 <span class="undef">미정의</span>.</p>
 </section>
 <section id="s-eng-agents"><h2>11. Engineering Agent Catalog</h2>
 <table><thead><tr><th>ID</th><th>Agent</th><th>책임</th><th>권한</th><th>입력</th><th>출력</th><th>Skill</th><th>상태</th></tr></thead><tbody>
@@ -367,7 +367,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <section id="s-security"><h2>18. Security &amp; Safety · 보안·안전</h2>
 <table><thead><tr><th>ID</th><th>위험</th><th>우선</th><th>상태</th><th>모듈</th><th>해결 과제</th><th>출처</th></tr></thead><tbody>
 <tr id="RSK-01" data-status="Resolved"><td><a href="#RSK-01">RSK-01</a></td><td>교육 이수 결과 위변조 가능 (SEC-01)</td><td>P0</td><td>Resolved</td><td><a href="#MOD-07">MOD-07</a><br><a href="#MOD-13">MOD-13</a></td><td><a href="#TD-02">TD-02</a></td><td>심층분석 §7.2 SEC-01</td></tr>
-<tr id="RSK-02" data-status="Open"><td><a href="#RSK-02">RSK-02</a></td><td>로컬 계정 비밀번호 평문 저장 (SEC-02)</td><td>P0</td><td>Open</td><td><a href="#MOD-02">MOD-02</a><br><a href="#MOD-01">MOD-01</a></td><td><a href="#TD-01">TD-01</a></td><td>심층분석 §7.2 SEC-02</td></tr>
+<tr id="RSK-02" data-status="Resolved"><td><a href="#RSK-02">RSK-02</a></td><td>로컬 계정 비밀번호 평문 저장 (SEC-02)</td><td>P0</td><td>Resolved</td><td><a href="#MOD-02">MOD-02</a><br><a href="#MOD-01">MOD-01</a></td><td><a href="#TD-01">TD-01</a></td><td>심층분석 §7.2 SEC-02</td></tr>
 <tr id="RSK-03" data-status="Open"><td><a href="#RSK-03">RSK-03</a></td><td>사업장·사용자 전환 시 로컬 데이터 격리 미흡 (SEC-03)</td><td>P0</td><td>Open</td><td><a href="#MOD-01">MOD-01</a><br><a href="#MOD-02">MOD-02</a></td><td><a href="#TD-04">TD-04</a></td><td>심층분석 §7.2 SEC-03</td></tr>
 <tr id="RSK-04" data-status="Open"><td><a href="#RSK-04">RSK-04</a></td><td>AI API 접근 권한 관리 불일치 — 번역·역번역은 공용 통과 문구 (SEC-04)</td><td>P1</td><td>Open</td><td><a href="#MOD-15">MOD-15</a></td><td><a href="#TD-14">TD-14</a></td><td>심층분석 §7.2 SEC-04</td></tr>
 <tr id="RSK-05" data-status="Open"><td><a href="#RSK-05">RSK-05</a></td><td>외부 웹 자료 수집 SSRF 방어 보강 필요 (SEC-05)</td><td>P1</td><td>Open</td><td><a href="#MOD-16">MOD-16</a></td><td><a href="#TD-15">TD-15</a></td><td>심층분석 §7.2 SEC-05</td></tr>
@@ -380,7 +380,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 </section>
 <section id="s-debt"><h2>20. Technical Debt &amp; Risk · 기술 부채</h2>
 <table><thead><tr><th>ID</th><th>과제</th><th>우선</th><th>상태</th><th>모듈</th><th>Phase</th><th>증적</th><th>출처</th></tr></thead><tbody>
-<tr id="TD-01" data-status="Open"><td><a href="#TD-01">TD-01</a></td><td>시연 모드와 실제 운영 모드 분리</td><td>P0</td><td>Open</td><td><a href="#MOD-02">MOD-02</a><br><a href="#MOD-01">MOD-01</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T01</td></tr>
+<tr id="TD-01" data-status="Resolved"><td><a href="#TD-01">TD-01</a></td><td>시연 모드와 실제 운영 모드 분리</td><td>P0</td><td>Resolved</td><td><a href="#MOD-02">MOD-02</a><br><a href="#MOD-01">MOD-01</a></td><td><a href="#PH-6">PH-6</a></td><td>C06 D-059 · src/assets/auth.js (pwHash · 배포 주소 시연 계정·로컬 가입 차단) · login.js (배포 주소 예시 계정 안 채움) · signup.js · seed.js demo · tests/test-auth-client.js (시연 관리자 뒷문 막힘 · 원문→해시)</td><td>심층분석 T01</td></tr>
 <tr id="TD-02" data-status="Resolved"><td><a href="#TD-02">TD-02</a></td><td>서버 기반 교육 결과 채점·검증</td><td>P0</td><td>Resolved</td><td><a href="#MOD-07">MOD-07</a><br><a href="#MOD-13">MOD-13</a></td><td><a href="#PH-6">PH-6</a></td><td>C06 D-058 · api/_grade.mjs (서버 재채점) · api/store.mjs progress 경로 · src/worker/quiz.js quiz.responses · tests/test-api-store.mjs §11 (조작 응답·응답 없음·문항 빼먹기 거부) · tests/test-quiz.js</td><td>심층분석 T02</td></tr>
 <tr id="TD-03" data-status="Resolved"><td><a href="#TD-03">TD-03</a></td><td>DB 동시성·Version 충돌 처리 (조회→병합→저장 비원자)</td><td>P0</td><td>Resolved</td><td><a href="#MOD-13">MOD-13</a></td><td><a href="#PH-6">PH-6</a></td><td>api/store.mjs 조건부 쓰기(where version = 읽은 판) + 재시도 5회 → 503 busy · src/assets/store.js 5xx 는 버리지 않고 쌓음 · tests/test-api-store.mjs §10 (Mock SQL — 실제 DB 동시성 시험은 <a href="#TD-17">TD-17</a>)</td><td>심층분석 T03</td></tr>
 <tr id="TD-04" data-status="Open"><td><a href="#TD-04">TD-04</a></td><td>사용자·사업장별 로컬 데이터 격리</td><td>P0</td><td>Open</td><td><a href="#MOD-01">MOD-01</a><br><a href="#MOD-02">MOD-02</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>심층분석 T04</td></tr>

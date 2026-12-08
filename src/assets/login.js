@@ -69,7 +69,10 @@
        자동 채우기가 그 세션을 되살려, 로그인하지 않은 사람이 화면 안으로 들어간다.
      ★ 저장이 막힌 브라우저에서는 부르지 않는다. fill() 은 아무것도 저장하지 못한 채
        true 를 돌려주므로, "채웠습니다" 라고 적어 놓고 목록은 비는 화면이 된다. */
-  var seededNow = Store.available() && Seed.fillIfEmpty();   // 빈 브라우저면 예시 계정을 채운다
+  /* 🆕 2026-12-07 ★ 배포 주소(서버 모드)에서는 예시 계정을 채우지 않는다 — 시연과 운영을 가른다 (T01 · C06 D-059).
+     시연은 file:// · localhost 에서, 배포 주소는 서버 계정으로 */
+  var live = Auth.canServer();
+  var seededNow = !live && Store.available() && Seed.fillIfEmpty();   // 빈 브라우저면 예시 계정을 채운다
 
   function showError(msg) {
     var box = $('login-error');
@@ -105,7 +108,9 @@
         (role ? role.label : acc.role) + (acc.name ? ' · ' + acc.name : '')));
       li.appendChild(body);
 
-      /* 누르면 아이디·비밀번호가 채워진다 — 촬영 중 오타로 다시 찍는 일이 없게 한다 */
+      /* 누르면 아이디·비밀번호가 채워진다 — 촬영 중 오타로 다시 찍는 일이 없게 한다.
+         비밀번호 원문이 있는 것은 시연 계정뿐이다 (T01) */
+      if (!acc.demo || typeof acc.pw !== 'string') { list.appendChild(li); return; }
       var btn = UI.el('button', 'btn-sm', '이 계정으로');
       btn.type = 'button';
       btn.addEventListener('click', function () {
@@ -182,7 +187,10 @@
     });
   });
 
-  if ($('btn-seed')) {
+  /* 배포 주소에서는 예시 데이터 단추를 내린다 (T01) */
+  if (live && $('btn-seed')) $('btn-seed').hidden = true;
+
+  if ($('btn-seed') && !live) {
     $('btn-seed').addEventListener('click', function () {
       if (Store.accounts.load().length &&
           !window.confirm('지금 저장된 계정과 데이터를 예시 데이터로 덮어씁니다. 계속할까요?')) return;
