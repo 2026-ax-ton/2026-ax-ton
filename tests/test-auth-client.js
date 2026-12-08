@@ -319,5 +319,74 @@ const USER = {
       !/localStorage/.test(auth.replace(/\/\*[\s\S]*?\*\//g, '')));
   }
 
+  /* =================================================================
+     9. 🆕 2026-12-08 ★ 서버 모드 로그아웃·사람 바뀜 → 이 기기의 사업장 자료를 지운다 (심층분석 T04 · SEC-03 · D-060)
+     ================================================================= */
+  const LOGIN_OK = (u) => ({ status: 200, body: { token: 'T'.repeat(64), user: u || USER } });
+  const loginNow = async (t, id) => {
+    t.$('login-id').value = id || 'W-4821-07';
+    t.$('login-pw').value = 'pw';
+    t.$('form-login').dispatchEvent(new t.win.Event('submit'));
+    await tick();
+  };
+  const has7 = (t) => ['setup', 'courses', 'progress', 'posts', 'orders', 'library', 'reports']
+    .filter((k) => t.win.localStorage.getItem(t.win.Store[k].KEY) !== null);
+
+  {
+    /* 다 보냈으면 지운다 */
+    const t = openLogin([LOGIN_OK()]);
+    await loginNow(t);
+    ok('서버로 들어왔다', !!t.win.Auth.token());
+    t.win.Store.setup.save({ site: { name: '대성정밀' }, equipments: [] }, { fromServer: true });
+    t.win.Store.reports.save([{ id: 'r1' }]);
+    t.win.Store.progress.save([{ workerId: 'W-4821-07', courseId: 'c1' }], { fromServer: true });
+    ok('지우기 전에는 자료가 있다', has7(t).length >= 3, JSON.stringify(has7(t)));
+    const left = await t.win.Auth.endSession();
+    eq('보내지 못한 것 없음', left, 0);
+    eq('★★ 로그아웃하면 사업장 자료가 이 기기에서 사라진다', JSON.stringify(has7(t)), '[]');
+    eq('토큰도 사라진다', t.win.Auth.token(), '');
+  }
+
+  {
+    /* ★ 못 보낸 것이 있으면 지우지 않는다 — 기록을 잃지 않는다 */
+    const t = openLogin([LOGIN_OK(), { dead: true }, { dead: true }, { dead: true }, { dead: true }]);
+    await loginNow(t);
+    t.win.Store.progress.save([{ workerId: 'W-4821-07', courseId: 'c-unsent', quiz: { passed: true } }]);
+    ok('대기열에 쌓였다', t.win.Store.sync.pending().length >= 1, JSON.stringify(t.win.Store.sync.pending()));
+    const left = await t.win.Auth.endSession();
+    ok('★ 못 보낸 건수를 돌려준다', left >= 1, String(left));
+    ok('★★ 못 보낸 기록은 지우지 않는다', t.win.Store.progress.load().some((r) => r.courseId === 'c-unsent'));
+    eq('그래도 로그아웃은 된다 (토큰을 버린다)', t.win.Auth.token(), '');
+  }
+
+  {
+    /* ★ 다른 사람이 서버로 들어오면 앞사람 자료와 대기열을 먼저 버린다 */
+    const t = openLogin([LOGIN_OK({ ...USER, userId: 'W-OTHER-99' })]);
+    t.win.Store.sync.setOwner('W-4821-07');
+    t.win.Store.progress.save([{ workerId: 'W-4821-07', courseId: 'c-prev' }], { fromServer: true });
+    t.win.localStorage.setItem(t.win.Store.sync.OUTBOX_KEY, JSON.stringify(['progress']));
+    await loginNow(t, 'W-OTHER-99');
+    ok('★★ 앞사람 자료가 사라졌다', !t.win.Store.progress.load().some((r) => r.courseId === 'c-prev'));
+    eq('★★ 앞사람 대기열이 새 사람 토큰으로 올라가지 않는다', t.win.Store.sync.pending().length, 0);
+    eq('이제 이 기기는 새 사람 것', t.win.Store.sync.owner(), 'W-OTHER-99');
+  }
+
+  {
+    /* 같은 사람이 다시 들어오면 그대로 — 못 보낸 것을 이어서 올린다 */
+    const t = openLogin([LOGIN_OK()]);
+    t.win.Store.sync.setOwner('W-4821-07');
+    t.win.Store.progress.save([{ workerId: 'W-4821-07', courseId: 'c-keep' }], { fromServer: true });
+    await loginNow(t);
+    ok('★ 같은 사람이면 남겨 둔다', t.win.Store.progress.load().some((r) => r.courseId === 'c-keep'));
+  }
+
+  {
+    /* 로컬 모드(file:// 시연)는 이 기기 저장소가 원본 — 지우지 않는다 */
+    const t = openLogin(null);
+    t.win.Store.setup.save({ site: { name: '시연' }, equipments: [] });
+    await t.win.Auth.endSession();
+    eq('★ 로컬 모드 로그아웃은 시연 자료를 지우지 않는다', t.win.Store.setup.load().site.name, '시연');
+  }
+
   report('화면 쪽 로그인 — 서버 모드와 로컬 모드 (T11)');
 })();

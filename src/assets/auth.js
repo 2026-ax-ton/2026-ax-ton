@@ -261,20 +261,40 @@ var Auth = (function () {
   /* ★ 로그아웃은 실패하면 안 된다 (공용 폰).
      서버에 알리는 것은 할 수 있으면 하고, 못 해도 이 기기의 토큰은 반드시 버린다.
      서버에 남은 세션은 만료(12시간)나 다음 로그인 때 정리된다. */
+  /* 🆕 2026-12-08 ★ 서버 모드에서는 로그아웃할 때 그 사업장 업무 데이터를 이 기기에서 지운다
+     (심층분석 T04 · SEC-03 · C06 D-060). 공용 폰에서 다음 사람이 앞사람 사업장 자료를 보지 않게.
+       ① 보낼 대기열을 먼저 비운다 (토큰이 있을 때 — 그래서 토큰은 맨 나중에 버린다)
+       ② 다 보냈으면 지운다. 못 보냈으면 지우지 않는다 — 기록을 잃지 않는다. 같은 사람이 다시 들어오면 올라간다
+       ③ 다른 사람이 서버로 들어오면 그때 앞사람 것을 지운다 (finishServer)
+     file:// · 로컬 모드는 이 기기 저장소가 원본이라 지우지 않는다 (시연, C08 §7).
+     돌려주는 값: 이 기기에 남은 보내지 못한 건수 (Promise) */
   function endSession() {
     var tok = token();
-    if (tok && canServer()) {
-      Net.post('/api/auth/logout', {}, { token: tok, timeoutMs: 3000 });
+    var server = !!(tok && canServer());
+    function drop() {
+      dropServer();
+      Store.session.clear();
+      /* 이 기기에 받아 둔 교육 그림(공장 내부 사진)도 버린다 — 다음 사람이 보지 않게 */
+      if (typeof Net !== 'undefined' && Net.clearMedia) Net.clearMedia();
     }
-    dropServer();
-    Store.session.clear();
-    /* 이 기기에 받아 둔 교육 그림(공장 내부 사진)도 버린다 — 다음 사람이 보지 않게 */
-    if (typeof Net !== 'undefined' && Net.clearMedia) Net.clearMedia();
+    /* 로컬 모드는 기다릴 것이 없다 — 곧바로 (공용 폰: 다음 사람이 한 틈도 이어받지 않게) */
+    if (!server || !Store.sync || !Store.sync.flush) { drop(); return Promise.resolve(0); }
+    return Store.sync.flush(5000).then(function (left) {
+      Net.post('/api/auth/logout', {}, { token: tok, timeoutMs: 3000 });
+      drop();
+      if (!left) Store.wipeWorkplace();
+      return left;
+    });
   }
 
   function logout() {
-    endSession();
-    location.href = baseDir() + 'index.html';
+    endSession().then(function (left) {
+      var go = function () { location.href = baseDir() + 'index.html'; };
+      if (!left) { go(); return; }
+      /* 못 보낸 것이 남았다 — 숨기지 않는다. 그 사람 언어로 (sync.offline) */
+      if (typeof UI !== 'undefined' && UI.toast && typeof I18N !== 'undefined') UI.toast(I18N.t('sync.offline'));
+      setTimeout(go, 1500);
+    });
   }
 
   /* 로그인 후 역할에 맞는 화면으로 보낸다 */
@@ -385,10 +405,17 @@ var Auth = (function () {
       return;
     }
     var user = r.data.user;
+    /* 🆕 2026-12-08 ★ 사람이 바뀌었으면 앞사람 사업장 자료와 보낼 대기열을 먼저 버린다 (T04).
+       남겨 두면 앞사람의 대기열이 **새 사람 토큰으로** 올라가 다른 사업장에 섞인다 */
+    if (user && Store.sync && Store.sync.owner) {
+      var before = Store.sync.owner();
+      if (before && before !== user.userId) Store.wipeWorkplace();
+    }
     if (!user || !keepServer(r.data.token, user)) {
       done({ ok: false, code: 'offline', reason: '이 브라우저에 로그인 상태를 저장할 수 없습니다.' });
       return;
     }
+    if (Store.sync && Store.sync.setOwner) Store.sync.setOwner(user.userId);
     done({ ok: true, account: user, landing: landingFor(user.role), joinCode: r.data.joinCode });
   }
 
