@@ -81,6 +81,52 @@ export function courseProblem(row, equipmentIds) {
   return '';
 }
 
+/* 🆕 2026-12-09 ★ 발급(approved:true) 승인을 서버가 다시 본다 (심층분석 T05 · C06 D-061).
+   화면(autogen.js steps)이 막아도 요청을 직접 보내면 지나갔다. 그래서 **이번에 새로 들어간 것만** 본다 —
+   옛 교육(이 칸들이 없던 때 발급된 것)의 문항 하나를 내리는 수정까지 막지 않게.
+     ① 안전 지시 문구(phraseIds)는 검수 완료(library status 'reviewed')만 — 검수 안 된 문구가 오역 그대로 사고가 된다
+     ② AI 가 쓴 문항(aiWritten)이 있으면 담당자 검토 표시(aiDraft.aiReviewed)가 있어야 한다
+     ③ 「확인 필요」 위험요소(status 가 ok·manager 가 아님)는 담당자 판정(judged: right·edit)이 있어야 한다 */
+export function approvalProblem(row, old, reviewedIds) {
+  if (!row || row.approved !== true) return '';
+  const prev = old || {};
+  const had = (list, key) => new Set((Array.isArray(list) ? list : []).map((x) => (key ? x && x[key] : x)));
+  const oldPhrases = had(prev.phraseIds);
+  const newPhrases = (Array.isArray(row.phraseIds) ? row.phraseIds : []).filter((id) => !oldPhrases.has(id));
+  if (reviewedIds && newPhrases.some((id) => !reviewedIds.has(id))) return '검수가 끝나지 않은 문구가 안전 지시로 들어갔습니다';
+  const oldQ = had(prev.quiz, 'id');
+  const addedAi = (Array.isArray(row.quiz) ? row.quiz : []).filter((q) => q && q.aiWritten && !oldQ.has(q.id));
+  if (addedAi.length && !(row.aiDraft && row.aiDraft.aiReviewed === true)) return 'AI 가 쓴 문항을 담당자가 검토했다는 표시가 없습니다';
+  const oldH = had(prev.hazards, 'id');
+  const unjudged = (Array.isArray(row.hazards) ? row.hazards : []).filter((h) => h && !oldH.has(h.id)
+    && h.status !== undefined && h.status !== 'ok' && h.status !== 'manager'
+    && h.judged !== 'right' && h.judged !== 'edit');
+  if (unjudged.length) return '「확인 필요」 위험요소를 담당자가 판정하지 않았습니다 (' + unjudged.length + '개)';
+  return '';
+}
+
+/** 들어온 목록 중 새로 오거나 바뀐 교육의 첫 승인 문제 — { id, title, why } 또는 null */
+export function firstApprovalProblem(incoming, current, reviewedIds) {
+  const before = new Map((Array.isArray(current) ? current : []).filter((r) => r && r.id).map((r) => [r.id, r]));
+  for (const row of Array.isArray(incoming) ? incoming : []) {
+    if (!row || !row.id) continue;
+    const old = before.get(row.id);
+    if (old && JSON.stringify(old) === JSON.stringify(row)) continue;
+    const why = approvalProblem(row, old || null, reviewedIds);
+    if (why) return { id: String(row.id), title: String(row.title || ''), why };
+  }
+  return null;
+}
+
+/** 새로 발급된 교육에 누가·언제 발급했는지 서버가 적는다 (기기 시각·기기 말을 믿지 않는다) */
+export function stampApproval(incoming, current, userId, now) {
+  const before = new Set((Array.isArray(current) ? current : []).filter((r) => r && r.id).map((r) => r.id));
+  return (Array.isArray(incoming) ? incoming : []).map((row) => {
+    if (!row || !row.id || row.approved !== true || before.has(row.id)) return row;
+    return { ...row, approvedBy: userId, approvedAt: now };
+  });
+}
+
 /** 들어온 목록 중 새로 오거나 바뀐 교육의 첫 문제 — { id, title, why } 또는 null */
 export function firstCourseProblem(incoming, current, equipmentIds) {
   const before = new Map((Array.isArray(current) ? current : []).filter((r) => r && r.id).map((r) => [r.id, JSON.stringify(r)]));

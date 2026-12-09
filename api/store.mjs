@@ -20,7 +20,7 @@
 import { json, fail, log, guardBasic, parseJson } from './_shared.mjs';
 import { getSql, authed, withDb } from './_db.mjs';
 import { mergeList, canReplaceDoc, LIST_KEYS, DOC_KEYS } from './_merge.mjs';
-import { firstCourseProblem } from './_courses.mjs';
+import { firstCourseProblem, firstApprovalProblem, stampApproval } from './_courses.mjs';
 import { gradeIncoming } from './_grade.mjs';
 
 export const config = { maxDuration: 30 };
@@ -165,6 +165,13 @@ async function pushOnce(sql, account, key, incoming, baseVersion, cors) {
       if (bad) {
         return fail(400, 'equipment_mismatch', '「' + bad.title + '」 — ' + bad.why + '. 설비를 다시 고르고 만들어 주세요.', cors);
       }
+      /* 🆕 2026-12-09 ★ 발급 승인을 서버가 다시 본다 (심층분석 T05 · _courses.mjs approvalProblem) */
+      const lib = await sql`select id, data, version from library`;
+      const reviewed = new Set((lib || []).filter((r) => r && r.data && r.data.status === 'reviewed').map((r) => r.id));
+      const unapproved = firstApprovalProblem(incoming, base, reviewed);
+      if (unapproved) {
+        return fail(400, 'not_approved', '「' + unapproved.title + '」 — ' + unapproved.why + '. 검토를 마친 뒤 발급해 주세요.', cors);
+      }
     }
     /* ★ 노동자는 자기 행만. 남의 행은 조용히 버린다 (A02 §14.4) */
     const allow = (key === 'progress' && account.role === 'worker')
@@ -172,6 +179,7 @@ async function pushOnce(sql, account, key, incoming, baseVersion, cors) {
       : null;
     /* 🆕 2026-12-07 ★ 점수·통과는 서버가 교육 정답으로 다시 매긴다 (심층분석 T02 · SEC-01, _grade.mjs) */
     let toMerge = incoming;
+    if (key === 'courses') toMerge = stampApproval(incoming, base, account.user_id, new Date().toISOString());
     if (key === 'progress') {
       const cs = await sql`
         select data, version from docs

@@ -518,6 +518,51 @@ console.log = () => {};
   ok('★ 화면은 실제로 고른 것을 보낸다 (responses)', qsrc.includes('responses: run.responses.slice()'));
 }
 
+/* ===================================================================
+   12. 🆕 2026-12-09 ★ 발급 승인을 서버가 다시 본다 (심층분석 T05 · C06 D-061)
+   =================================================================== */
+{
+  await put('library', { data: [
+    { id: 'ph-ok', ko: '롤러에 손을 넣지 마십시오.', status: 'reviewed' },
+    { id: 'ph-wait', ko: '아직 검수 전', status: 'waiting' },
+  ] }, OPER);
+  const cur = () => get('courses', ADMIN).then((r) => r.data.courses.data);
+  const base = { title: '승인', equipmentId: 'e-press3', approved: true, phraseIds: ['ph-ok'],
+    quiz: [{ id: 'a1', type: 'choice', options: ['x', 'y'], answer: 0 }] };
+  const send = async (row) => put('courses', { data: (await cur()).concat(row) }, ADMIN);
+
+  const r1 = await send({ ...base, id: 'c-ap1', phraseIds: ['ph-ok', 'ph-wait'] });
+  eq('★★ 검수 안 된 문구가 안전 지시로 들어가면 400 not_approved', r1.status + '|' + r1.data.error, '400|not_approved');
+
+  const aiQ = { id: 'a2', type: 'choice', options: ['x', 'y'], answer: 1, aiWritten: true };
+  const r2 = await send({ ...base, id: 'c-ap2', quiz: base.quiz.concat(aiQ), aiDraft: { aiWritten: 1 } });
+  eq('★★ AI 작성 문항을 검토 표시 없이 발급하면 400', r2.status + '|' + r2.data.error, '400|not_approved');
+
+  const hz = { id: 'h1', equipmentId: 'e-press3', part: '롤러', status: 'check' };
+  const r3 = await send({ ...base, id: 'c-ap3', hazards: [hz] });
+  eq('★★ 「확인 필요」 위험요소를 판정 없이 발급하면 400', r3.status + '|' + r3.data.error, '400|not_approved');
+  ok('거절된 교육은 저장되지 않았다', !(await cur()).some((c) => /^c-ap[123]$/.test(c.id)));
+
+  /* 다 갖추면 발급된다 — 누가·언제는 서버가 적는다 (기기가 적어 보낸 것은 덮는다) */
+  const good = { ...base, id: 'c-ap4', quiz: base.quiz.concat(aiQ), aiDraft: { aiWritten: 1, aiReviewed: true },
+    hazards: [{ ...hz, judged: 'right' }, { id: 'h2', equipmentId: 'e-press3', status: 'manager' }],
+    approvedBy: 'someone-else', approvedAt: '2000-01-01T00:00:00.000Z' };
+  eq('★ 검토·판정을 다 갖추면 발급된다', (await send(good)).status, 200);
+  const saved = (await cur()).find((c) => c.id === 'c-ap4');
+  eq('★★ 발급자는 토큰의 사람 (기기가 적은 값이 아니다)', saved.approvedBy, 'kim@daesung.co.kr');
+  ok('★ 발급 시각은 서버 시각', saved.approvedAt && saved.approvedAt !== '2000-01-01T00:00:00.000Z', saved.approvedAt);
+
+  /* ★ 옛 교육(검토 표시 칸이 없던 때 발급)의 문항을 내리는 수정은 막지 않는다 — 새로 들어간 것만 본다 */
+  const legacy = { ...base, id: 'c-old', quiz: [{ ...aiQ, id: 'o1' }], phraseIds: ['ph-ok'] };
+  fake.data.docs.find((x) => x.workplace_id === WP_A && x.key === 'courses').data.push(legacy);
+  const edited = (await cur()).map((c) => c.id === 'c-old' ? { ...c, quiz: [{ ...c.quiz[0], retired: true }] } : c);
+  eq('★ 옛 교육의 문항 내리기는 그대로 된다', (await put('courses', { data: edited }, ADMIN)).status, 200);
+  const sneaky = (await cur()).map((c) => c.id === 'c-old' ? { ...c, quiz: c.quiz.concat({ ...aiQ, id: 'o2' }) } : c);
+  eq('★★ 옛 교육에 AI 문항을 몰래 더하면 400', (await put('courses', { data: sneaky }, ADMIN)).status, 400);
+  eq('★ 발급 전(approved 아님)은 보지 않는다',
+    (await send({ ...base, id: 'c-draft', approved: false, phraseIds: ['ph-wait'] })).status, 200);
+}
+
 db.setSqlForTest(null);
 console.log = realLog;
 report('/api/store — 동기화와 합치기 (T12)');
