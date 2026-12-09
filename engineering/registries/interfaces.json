@@ -1,0 +1,22 @@
+{
+  "$comment": "Interface Registry. 요청·응답의 상세 모양은 각 api 파일 맨 위 주석과 SPEC-BE 가 정본이다 — 여기는 목록과 연결만 둔다.",
+  "version": "1.0.0",
+  "updated": "2026-12-07",
+  "items": [
+    { "id": "IF-01", "name": "GET·POST /api/store", "kind": "http", "module": "MOD-13", "auth": "Bearer 토큰", "spec": "api/store.mjs", "status": "Confirmed" },
+    { "id": "IF-02", "name": "POST /api/auth/login", "kind": "http", "module": "MOD-14", "auth": "없음 (아이디·비밀번호)", "spec": "api/auth/_login.mjs", "status": "Confirmed" },
+    { "id": "IF-03", "name": "POST /api/auth/logout", "kind": "http", "module": "MOD-14", "auth": "Bearer 토큰", "spec": "api/auth/_logout.mjs", "status": "Confirmed" },
+    { "id": "IF-04", "name": "POST /api/auth/signup", "kind": "http", "module": "MOD-14", "auth": "가입 코드", "spec": "api/auth/_signup.mjs", "status": "Confirmed" },
+    { "id": "IF-05", "name": "POST /api/auth/signup-workplace", "kind": "http", "module": "MOD-14", "auth": "없음", "spec": "api/auth/_signup-workplace.mjs", "status": "Confirmed" },
+    { "id": "IF-06", "name": "POST /api/translate", "kind": "http", "module": "MOD-15", "auth": "공용 통과 문구 (SEC-04 개선 대상)", "spec": "api/translate.mjs", "status": "Confirmed" },
+    { "id": "IF-07", "name": "POST /api/backtranslate", "kind": "http", "module": "MOD-15", "auth": "공용 통과 문구 (SEC-04 개선 대상)", "spec": "api/backtranslate.mjs", "status": "Confirmed" },
+    { "id": "IF-08", "name": "POST /api/translate-quiz", "kind": "http", "module": "MOD-15", "auth": "담당자 토큰", "spec": "api/translate-quiz.mjs", "status": "Confirmed" },
+    { "id": "IF-09", "name": "POST /api/research", "kind": "http", "module": "MOD-16", "auth": "담당자 토큰", "spec": "api/research.mjs", "status": "Confirmed" },
+    { "id": "IF-10", "name": "POST /api/hazards", "kind": "http", "module": "MOD-16", "auth": "담당자 토큰", "spec": "api/hazards.mjs", "status": "Confirmed" },
+    { "id": "IF-11", "name": "POST /api/questions", "kind": "http", "module": "MOD-16", "auth": "담당자 토큰", "spec": "api/questions.mjs", "status": "Confirmed" },
+    { "id": "IF-12", "name": "POST /api/photos", "kind": "http", "module": "MOD-16", "auth": "담당자 토큰", "spec": "api/photos.mjs", "status": "Confirmed" },
+    { "id": "IF-13", "name": "GET·POST /api/reports", "kind": "http", "module": "MOD-17", "auth": "노동자(작성)·담당자(조회) 토큰", "spec": "api/reports.mjs", "status": "Confirmed" },
+    { "id": "IF-14", "name": "POST /api/scans", "kind": "http", "module": "MOD-18", "auth": "담당자 토큰", "spec": "api/scans.mjs", "status": "Confirmed" },
+    { "id": "IF-15", "name": "Store.<키>.load/save/update", "kind": "js", "module": "MOD-01", "auth": "-", "spec": "CLAUDE.md 「데이터」 표 · src/assets/store.js", "status": "Confirmed" }
+  ]
+}
