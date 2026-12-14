@@ -33,6 +33,7 @@
     { "id": "TD-20", "title": "안전 지식 피드백·개선 체계", "priority": "P2", "status": "Open", "source": "심층분석 T20", "roadmap": "PH-8" },
     { "id": "TD-21", "title": "사업장 PoC로 교육 효과 측정", "priority": "P2", "status": "Open", "source": "심층분석 T21", "roadmap": "PH-9" },
     { "id": "TD-22", "title": "변경 영향도 관리와 재교육 자동화", "priority": "P2", "status": "Open", "source": "심층분석 T22", "roadmap": "PH-8" },
-    { "id": "TD-23", "title": "test-api-auth.mjs 가 전체 실행에서 가끔 실패 (단독 실행은 통과)", "priority": "P1", "status": "Open", "source": "2026-12-07 PR #65 확인", "modules": ["MOD-20"], "roadmap": "PH-7" }
+    { "id": "TD-23", "title": "test-api-auth.mjs 가 전체 실행에서 가끔 실패 (단독 실행은 통과)", "priority": "P1", "status": "Open", "source": "2026-12-07 PR #65 확인", "modules": ["MOD-20"], "roadmap": "PH-7" },
+    { "id": "TD-24", "title": "다른 사람 로그인 때 이전 사람의 미전송 기록 보존 (저장 키 사용자별)", "priority": "P1", "status": "Open", "source": "2026-12-15 Step 5 점검 (PR #74 남은 위험)", "modules": ["MOD-01"], "roadmap": "PH-6" }
   ]
 }

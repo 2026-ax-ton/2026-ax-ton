@@ -45,7 +45,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <p><b>SAFE-LANG</b> — 이주노동자 안전교육 이해도 검증 플랫폼. 정적 HTML + 바닐라 JS(<code>src/</code>, 의존성 0) · Vercel 서버 함수(<code>api/</code>) · Neon Postgres · Vercel Blob.</p>
 <div class="cards">
 <div><b>21</b>모듈</div><div><b>15</b>인터페이스</div><div><b>66</b>요구사항 (D04 US)</div><div><b>46</b>설계 결정 (C06)</div>
-<div><b>3</b>미해결 P0</div><div><b>23</b>미해결 위험·부채</div><div><b>12/18</b>자동 Quality Gate</div><div><b>15/20</b>Phase 0 DoD Pass</div>
+<div><b>3</b>미해결 P0</div><div><b>24</b>미해결 위험·부채</div><div><b>12/18</b>자동 Quality Gate</div><div><b>15/20</b>Phase 0 DoD Pass</div>
 </div><p class="note">숫자는 레지스트리에서 계산합니다. 테스트 통과율 같은 지표는 분모가 레지스트리에 없어 표시하지 않습니다.</p>
 </section>
 <section id="s-governance"><h2>2. Engineering Governance · 정책</h2>
@@ -304,6 +304,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <tr id="TD-16" data-status=""><td><a href="#TD-16">TD-16</a></td><td>감사 로그·운영 모니터링</td><td><a href="#MOD-13">MOD-13</a><br><a href="#MOD-19">MOD-19</a></td><td>tests/test-api-store.mjs<br>tests/test-db.mjs</td></tr>
 <tr id="TD-17" data-status=""><td><a href="#TD-17">TD-17</a></td><td>실제 DB 동시성·통합 테스트 (지금은 Mock SQL)</td><td><a href="#MOD-20">MOD-20</a></td><td>tests/run-all.js</td></tr>
 <tr id="TD-23" data-status=""><td><a href="#TD-23">TD-23</a></td><td>test-api-auth.mjs 가 전체 실행에서 가끔 실패 (단독 실행은 통과)</td><td><a href="#MOD-20">MOD-20</a></td><td>tests/run-all.js</td></tr>
+<tr id="TD-24" data-status=""><td><a href="#TD-24">TD-24</a></td><td>다른 사람 로그인 때 이전 사람의 미전송 기록 보존 (저장 키 사용자별)</td><td><a href="#MOD-01">MOD-01</a></td><td>tests/test-sync-client.js<br>tests/test-offline.js</td></tr>
 </tbody></table>
 </section>
 <section id="s-standards"><h2>15. International Standards · 국제 표준</h2>
@@ -403,6 +404,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <tr id="TD-21" data-status="Open"><td><a href="#TD-21">TD-21</a></td><td>사업장 PoC로 교육 효과 측정</td><td>P2</td><td>Open</td><td></td><td><a href="#PH-9">PH-9</a></td><td></td><td>심층분석 T21</td></tr>
 <tr id="TD-22" data-status="Open"><td><a href="#TD-22">TD-22</a></td><td>변경 영향도 관리와 재교육 자동화</td><td>P2</td><td>Open</td><td></td><td><a href="#PH-8">PH-8</a></td><td></td><td>심층분석 T22</td></tr>
 <tr id="TD-23" data-status="Open"><td><a href="#TD-23">TD-23</a></td><td>test-api-auth.mjs 가 전체 실행에서 가끔 실패 (단독 실행은 통과)</td><td>P1</td><td>Open</td><td><a href="#MOD-20">MOD-20</a></td><td><a href="#PH-7">PH-7</a></td><td></td><td>2026-12-07 PR #65 확인</td></tr>
+<tr id="TD-24" data-status="Open"><td><a href="#TD-24">TD-24</a></td><td>다른 사람 로그인 때 이전 사람의 미전송 기록 보존 (저장 키 사용자별)</td><td>P1</td><td>Open</td><td><a href="#MOD-01">MOD-01</a></td><td><a href="#PH-6">PH-6</a></td><td></td><td>2026-12-15 Step 5 점검 (PR #74 남은 위험)</td></tr>
 </tbody></table>
 </section>
 <section id="s-release"><h2>21. Release Management · 배포</h2>
@@ -417,15 +419,48 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <section id="s-roadmap"><h2>24. Refactoring Roadmap · 로드맵</h2>
 <table><thead><tr><th>ID</th><th>Phase</th><th>주</th><th>심층분석 단계</th><th>목적</th><th>선행</th><th>완료 기준</th><th>과제</th><th>상태</th></tr></thead><tbody>
 <tr id="PH-0" data-status="In Progress"><td><a href="#PH-0">PH-0</a></td><td>Engineering Governance Setup</td><td>1</td><td>① 프로젝트 안정화</td><td>관리 기준(Policy·Lifecycle·Registry·Skill·Gate·Guide)을 세운다</td><td>-</td><td>engineering/readiness.json 의 DOD 가 Pass 또는 Unknown(사유 기재)</td><td></td><td>In Progress</td></tr>
-<tr id="PH-1" data-status="Planned"><td><a href="#PH-1">PH-1</a></td><td>As-Is Baseline</td><td>1~2</td><td>① 프로젝트 안정화</td><td>새 환경에서 재현되는 기준선 (<a href="#TD-07">TD-07</a>)</td><td><a href="#PH-0">PH-0</a></td><td><a href="#TD-07">TD-07</a> Resolved</td><td><a href="#TD-07">TD-07</a></td><td>Planned</td></tr>
+<tr id="PH-1" data-status="Done"><td><a href="#PH-1">PH-1</a></td><td>As-Is Baseline</td><td>1~2</td><td>① 프로젝트 안정화</td><td>새 환경에서 재현되는 기준선 (<a href="#TD-07">TD-07</a>)</td><td><a href="#PH-0">PH-0</a></td><td><a href="#TD-07">TD-07</a> Resolved</td><td><a href="#TD-07">TD-07</a></td><td>Done</td></tr>
 <tr id="PH-2" data-status="Planned"><td><a href="#PH-2">PH-2</a></td><td>Detailed Repository Analysis</td><td>1~2</td><td>① 프로젝트 안정화</td><td>모듈별 책임·중복·의존성을 자세히 본다</td><td><a href="#PH-1">PH-1</a></td><td>모든 MOD 에 dependsOn·tests 채움</td><td></td><td>Planned</td></tr>
 <tr id="PH-3" data-status="Planned"><td><a href="#PH-3">PH-3</a></td><td>Architecture Gap Analysis</td><td>2</td><td>③ 데이터·모듈 구조 개선</td><td>목표 구조와 차이를 정리</td><td><a href="#PH-2">PH-2</a></td><td>갭마다 TD 존재</td><td></td><td>Planned</td></tr>
 <tr id="PH-4" data-status="Planned"><td><a href="#PH-4">PH-4</a></td><td>To-Be Architecture Design</td><td>2~3</td><td>③ 데이터·모듈 구조 개선</td><td>관계형 DB·모듈 경계·AI 서버 흐름 설계</td><td><a href="#PH-3">PH-3</a></td><td>ADR 승인</td><td><a href="#TD-08">TD-08</a><br><a href="#TD-09">TD-09</a><br><a href="#TD-10">TD-10</a><br><a href="#TD-11">TD-11</a></td><td>Planned</td></tr>
 <tr id="PH-5" data-status="Planned"><td><a href="#PH-5">PH-5</a></td><td>Migration &amp; Refactoring Plan</td><td>3</td><td>③ 데이터·모듈 구조 개선</td><td>현재→목표 이전 순서·Characterization Test 계획</td><td><a href="#PH-4">PH-4</a></td><td>Characterization Test 목록 확정</td><td></td><td>Planned</td></tr>
-<tr id="PH-6" data-status="Planned"><td><a href="#PH-6">PH-6</a></td><td>Incremental Refactoring</td><td>1~6</td><td>② 보안·교육 이력 개선 · ③ 데이터·모듈 구조 개선</td><td>P0 보안·무결성 수정 후 구조 개선을 작은 PR 로</td><td><a href="#PH-1">PH-1</a> (P0 수정은 <a href="#PH-0">PH-0</a>·<a href="#PH-1">PH-1</a> 직후 시작 — 사용자 결정 2026-12-07)</td><td>P0 전부 Resolved</td><td><a href="#TD-03">TD-03</a><br><a href="#TD-02">TD-02</a><br><a href="#TD-01">TD-01</a><br><a href="#TD-04">TD-04</a><br><a href="#TD-05">TD-05</a><br><a href="#TD-06">TD-06</a><br><a href="#TD-08">TD-08</a><br><a href="#TD-09">TD-09</a><br><a href="#TD-10">TD-10</a><br><a href="#TD-14">TD-14</a><br><a href="#TD-15">TD-15</a></td><td>Planned</td></tr>
-<tr id="PH-7" data-status="Planned"><td><a href="#PH-7">PH-7</a></td><td>System Verification</td><td>7~10</td><td>⑤ 시스템 품질 검증</td><td>실제 DB 통합·부하·현장 단말 시험</td><td><a href="#PH-6">PH-6</a></td><td><a href="#QG-07">QG-07</a>·<a href="#QG-18">QG-18</a> auto</td><td><a href="#TD-17">TD-17</a><br><a href="#TD-18">TD-18</a><br><a href="#TD-23">TD-23</a></td><td>Planned</td></tr>
+<tr id="PH-6" data-status="In Progress"><td><a href="#PH-6">PH-6</a></td><td>Incremental Refactoring</td><td>1~6</td><td>② 보안·교육 이력 개선 · ③ 데이터·모듈 구조 개선</td><td>P0 보안·무결성 수정 후 구조 개선을 작은 PR 로</td><td><a href="#PH-1">PH-1</a> (P0 수정은 <a href="#PH-0">PH-0</a>·<a href="#PH-1">PH-1</a> 직후 시작 — 사용자 결정 2026-12-07)</td><td>P0 전부 Resolved</td><td><a href="#TD-03">TD-03</a><br><a href="#TD-02">TD-02</a><br><a href="#TD-01">TD-01</a><br><a href="#TD-04">TD-04</a><br><a href="#TD-05">TD-05</a><br><a href="#TD-06">TD-06</a><br><a href="#TD-14">TD-14</a><br><a href="#TD-15">TD-15</a><br><a href="#TD-08">TD-08</a><br><a href="#TD-09">TD-09</a><br><a href="#TD-24">TD-24</a><br><a href="#TD-10">TD-10</a></td><td>In Progress</td></tr>
+<tr id="PH-7" data-status="Planned"><td><a href="#PH-7">PH-7</a></td><td>System Verification</td><td>7~10</td><td>⑤ 시스템 품질 검증</td><td>실제 DB 통합·부하·현장 단말 시험</td><td><a href="#PH-6">PH-6</a> (<a href="#TD-17">TD-17</a> 실제 DB 시험은 <a href="#TD-08">TD-08</a> 앞으로 당김 — 실행 순서 C1, 2026-12-15 승인)</td><td><a href="#QG-07">QG-07</a>·<a href="#QG-18">QG-18</a> auto</td><td><a href="#TD-17">TD-17</a><br><a href="#TD-18">TD-18</a><br><a href="#TD-23">TD-23</a></td><td>Planned</td></tr>
 <tr id="PH-8" data-status="Planned"><td><a href="#PH-8">PH-8</a></td><td>Enterprise Feature Enhancement</td><td>4~9</td><td>④ AI 신뢰성 개선</td><td>AI 서버 흐름·의미 검증·Context Model·지식 DB</td><td><a href="#PH-6">PH-6</a> (DB 구조)</td><td>항목별 정의</td><td><a href="#TD-11">TD-11</a><br><a href="#TD-12">TD-12</a><br><a href="#TD-13">TD-13</a><br><a href="#TD-19">TD-19</a><br><a href="#TD-20">TD-20</a><br><a href="#TD-22">TD-22</a></td><td>Planned</td></tr>
 <tr id="PH-9" data-status="Planned"><td><a href="#PH-9">PH-9</a></td><td>Production Readiness</td><td>10~12</td><td>⑥ 제한된 사업장 PoC</td><td>감사 로그·모니터링 갖추고 사업장 1곳 PoC</td><td><a href="#PH-7">PH-7</a></td><td>PoC 보고</td><td><a href="#TD-16">TD-16</a><br><a href="#TD-21">TD-21</a></td><td>Planned</td></tr>
+</tbody></table><h3>실행 순서 (Step 6 승인 2026-12-15)</h3><table><thead><tr><th>ID</th><th>묶음</th><th>항목</th><th>브랜치</th><th>위험도</th><th>선행</th><th>완료 기준</th><th>상태</th></tr></thead><tbody>
+<tr id="A1" data-status="Planned"><td>A1</td><td>A</td><td><a href="#TD-23">TD-23</a> 전체 실행 때 test-api-auth 가끔 실패</td><td>fix/td23-flaky-auth-test</td><td>2</td><td>-</td><td>전체 실행 10회 연속 통과</td><td>Planned</td></tr>
+<tr id="A2" data-status="Planned"><td>A2</td><td>A</td><td><a href="#RSK-07">RSK-07</a> 위험 신고 상태·시각을 서버가 정함</td><td>fix/rsk07-report-server-stamp</td><td>3</td><td>-</td><td>기기가 보낸 status·createdAt 무시 테스트</td><td>Planned</td></tr>
+<tr id="A3" data-status="Planned"><td>A3</td><td>A</td><td><a href="#TD-14">TD-14</a> AI API 계정 로그인 기반 (공용 통과 문구 제거)</td><td>fix/td14-ai-auth</td><td>4</td><td>-</td><td>비로그인 번역 요청 401, 노동자 화면 번역 유지</td><td>Planned</td></tr>
+<tr id="A4" data-status="Planned"><td>A4</td><td>A</td><td><a href="#TD-15">TD-15</a> 외부 URL 수집 SSRF 방어</td><td>fix/td15-ssrf</td><td>4</td><td>-</td><td>사설 IP·localhost·리디렉트 우회 거부 테스트</td><td>Planned</td></tr>
+<tr id="A5" data-status="Planned"><td>A5</td><td>A</td><td>Step 5 점검 잔여 7건 (<a href="#IF-01">IF-01</a>·A02·AGENTS.md 스킬 경로·함수 12개 정책·언어 목록·stale/evidence 검사·<a href="#POL-12">POL-12-R2</a>↔<a href="#SK-01">SK-01</a>)</td><td>chore/governance-leftovers</td><td>2</td><td>-</td><td>check 0 오류, 지적 7건 닫힘</td><td>Planned</td></tr>
+<tr id="B1" data-status="Planned"><td>B1</td><td>B</td><td><a href="#PH-2">PH-2</a> 모듈 상세화 (dependsOn·tests·중복 목록)</td><td>chore/ph2-module-analysis</td><td>1</td><td>A</td><td>모든 MOD 필드 채움</td><td>Planned</td></tr>
+<tr id="B2" data-status="Planned"><td>B2</td><td>B</td><td><a href="#PH-3">PH-3</a>·4 목표 설계 ADR — <a href="#TD-08">TD-08</a>·<a href="#TD-09">TD-09</a>·<a href="#TD-10">TD-10</a>·<a href="#TD-11">TD-11</a></td><td>docs/ph4-to-be-design</td><td>4</td><td>B1</td><td>C06 ADR 4건 사용자 승인</td><td>Planned</td></tr>
+<tr id="B3" data-status="Planned"><td>B3</td><td>B</td><td><a href="#PH-5">PH-5</a> Characterization Test + 이전 대응표</td><td>test/ph5-characterization</td><td>2</td><td>B2</td><td>이전 대상 모듈마다 동작 고정 테스트</td><td>Planned</td></tr>
+<tr id="C1" data-status="Planned"><td>C1</td><td>C</td><td><a href="#TD-17">TD-17</a> 실제 Postgres 통합 테스트 (앞당김)</td><td>test/td17-real-db</td><td>3</td><td>U2</td><td>CAS·채점·발급을 실제 DB 로 확인</td><td>Planned</td></tr>
+<tr id="C2" data-status="Planned"><td>C2</td><td>C</td><td><a href="#TD-08">TD-08</a> 관계형 테이블 + docs JSONB 이전 (이중 기록→백필→전환)</td><td>feat/td08-relational-*</td><td>5</td><td>B2·C1</td><td>데이터 모양 변경 — 시작 전 확인</td><td>Planned</td></tr>
+<tr id="C3" data-status="Planned"><td>C3</td><td>C</td><td><a href="#TD-09">TD-09</a> 문항 버전·응시 이력 분리 (정답 재생 위험 완화 포함)</td><td>feat/td09-attempts</td><td>5</td><td>C2</td><td>데이터 모양 변경 — 시작 전 확인</td><td>Planned</td></tr>
+<tr id="C4" data-status="Planned"><td>C4</td><td>C</td><td><a href="#TD-24">TD-24</a> 사용자별 미전송 큐 보존</td><td>fix/td24-outbox-per-user</td><td>4</td><td>-</td><td>데이터 모양 변경 — 시작 전 확인</td><td>Planned</td></tr>
+<tr id="C5" data-status="Planned"><td>C5</td><td>C</td><td><a href="#TD-10">TD-10</a> store.js·대형 화면 분리 (동작 보존, 작은 PR 여러 개)</td><td>refactor/td10-*</td><td>3</td><td>B3</td><td>각 PR 전후 Characterization 통과</td><td>Planned</td></tr>
+<tr id="D1" data-status="Planned"><td>D1</td><td>D</td><td><a href="#TD-11">TD-11</a> AI 생성 흐름 서버 실행 (작업 상태 DB, 재시도)</td><td>feat/td11-ai-server-flow</td><td>4</td><td>C2·U4</td><td>함수 12개 한도 안</td><td>Planned</td></tr>
+<tr id="D2" data-status="Planned"><td>D2</td><td>D</td><td><a href="#TD-12">TD-12</a> 의미 기반 번역 검증</td><td>feat/td12-semantic-check</td><td>4</td><td>D1·U5</td><td>measure-ai 실측</td><td>Planned</td></tr>
+<tr id="D3" data-status="Planned"><td>D3</td><td>D</td><td><a href="#TD-13">TD-13</a> 설비·작업별 Context Model</td><td>feat/td13-context-model</td><td>3</td><td>D1</td><td>항목별 정의</td><td>Planned</td></tr>
+<tr id="D4" data-status="Planned"><td>D4</td><td>D</td><td><a href="#TD-19">TD-19</a> 검증된 안전 지식 DB·RAG (P2)</td><td>feat/td19-knowledge-db</td><td>4</td><td>D3</td><td>항목별 정의</td><td>Planned</td></tr>
+<tr id="D5" data-status="Planned"><td>D5</td><td>D</td><td><a href="#TD-20">TD-20</a> 지식 피드백 · <a href="#TD-22">TD-22</a> 변경 영향도·재교육 (P2)</td><td>feat/td20-*, feat/td22-*</td><td>3</td><td>D4</td><td>PoC 결과 보고 범위 조정</td><td>Planned</td></tr>
+<tr id="E1" data-status="Planned"><td>E1</td><td>E</td><td><a href="#TD-18">TD-18</a> 모바일·공용 단말·오프라인 시험</td><td>test/td18-field-devices</td><td>2</td><td>C</td><td>실제 기기 시험 기록</td><td>Planned</td></tr>
+<tr id="E2" data-status="Planned"><td>E2</td><td>E</td><td><a href="#TD-16">TD-16</a> audit 조회 화면·보존 기간·운영 모니터링</td><td>feat/td16-audit-view</td><td>4</td><td>C2</td><td><a href="#RSK-06">RSK-06</a> Resolved</td><td>Planned</td></tr>
+<tr id="E3" data-status="Planned"><td>E3</td><td>E</td><td><a href="#TD-06">TD-06</a> 안전관리 전문가 검수자 배정</td><td>(문서)</td><td>0</td><td>U6</td><td><a href="#TD-06">TD-06</a> Resolved</td><td>Planned</td></tr>
+<tr id="E4" data-status="Planned"><td>E4</td><td>E</td><td><a href="#TD-21">TD-21</a> 사업장 1곳 PoC, 교육 효과 측정</td><td>(운영)</td><td>5</td><td>E1·E2·U7</td><td>PoC 보고</td><td>Planned</td></tr>
+</tbody></table><h3>사용자 작업·결정</h3><table><thead><tr><th>ID</th><th>내용</th><th>언제까지</th><th>상태</th></tr></thead><tbody>
+<tr id="U1" data-status="Open"><td>U1</td><td>운영 Neon 시연 계정 삭제 (A04 7-8) → <a href="#TD-01">TD-01</a> Resolved</td><td>묶음 A 중</td><td>Open</td></tr>
+<tr id="U2" data-status="Open"><td>U2</td><td>통합 테스트용 DB: Neon 개발 브랜치 또는 로컬 Postgres</td><td>C1 전</td><td>Open</td></tr>
+<tr id="U3" data-status="Open"><td>U3</td><td>Level 4·5 두 번째 승인자 (ruleset 승인 0→1)</td><td>묶음 C 전 권장</td><td>Open</td></tr>
+<tr id="U4" data-status="Open"><td>U4</td><td>Vercel 함수 12개 한도 (현재 11개): 기존 함수에 묶기 vs Pro</td><td>D1 전</td><td>Open</td></tr>
+<tr id="U5" data-status="Open"><td>U5</td><td>AI 실측 비용 허용 범위</td><td>D2 전</td><td>Open</td></tr>
+<tr id="U6" data-status="Open"><td>U6</td><td>안전관리 전문가 검수자 확보</td><td>E3 전</td><td>Open</td></tr>
+<tr id="U7" data-status="Open"><td>U7</td><td>PoC 사업장</td><td>E4 전</td><td>Open</td></tr>
+<tr id="U8" data-status="Open"><td>U8</td><td>운영 인수: Org Owner·Vercel·Neon 이전·비밀값 교체·byeonsoyun admin 제거</td><td>가능한 빨리</td><td>Open</td></tr>
+<tr id="U9" data-status="Open"><td>U9</td><td>PR #65→#74 순서로 병합, 배포 때 sw.js VERSION 올림</td><td>묶음 A 시작 전</td><td>Open</td></tr>
 </tbody></table><h3>Phase 0 Readiness (DoD)</h3><table><thead><tr><th>ID</th><th>조건</th><th>결과</th><th>근거</th></tr></thead><tbody>
 <tr id="DOD-01" data-status="Pass"><td><a href="#DOD-01">DOD-01</a></td><td>기존 프로젝트의 기준 상태가 확보되었다</td><td>Pass</td><td>baseline develop 4f3d7fe · engineering/registries/modules.json</td></tr>
 <tr id="DOD-02" data-status="Partial"><td><a href="#DOD-02">DOD-02</a></td><td>기존 코드와 개발자 작업이 보호되었다</td><td>Partial</td><td>제품 코드(src/·api/) 변경 0 · 작업 브랜치 + PR · ruleset · 2026-12-15 Step 5: 「제품 코드 변경 0」은 P0 커밋 뒤로 사실이 아니다 — 보호(CI·PR·ruleset)는 유지</td></tr>
