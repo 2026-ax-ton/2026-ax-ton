@@ -1,0 +1,45 @@
+{
+  "$comment": "Engineering Agent 16 (개발용, 마스터 프롬프트 §10) + Product Agent 11 (제품 실행용, §11). EA 는 역할·권한·입출력 정의이지 별도 실행 프로세스가 아니다 — 지금은 사용 중인 코딩 에이전트(Claude Code)가 역할을 맡는다 (POL-07-R6). AGT 는 status 로 '현재 구현(Implemented) / 후보(Candidate)'를 구분하고, 후보는 디렉터리·코드를 만들지 않는다. 계획(.agents/registry.yaml)은 의존성 0 유지를 위해 JSON 한 파일로 바꿨다.",
+  "version": "1.0.0",
+  "updated": "2026-12-07",
+  "items": [
+    { "id": "EA-01", "name": "Engineering Orchestrator", "responsibility": "작업 분류 및 전체 업무 조정", "permissions": "읽기 · 작업 브랜치 쓰기", "input": "사용자 요청", "output": "작업 유형·위험도·Skill 선택", "skills": ["SK-01", "SK-06"], "status": "Active" },
+    { "id": "EA-02", "name": "Requirement Agent", "responsibility": "요구사항 분석 및 정제", "permissions": "docs 쓰기", "input": "요청·PRD", "output": "D04 US 초안", "skills": ["SK-04"], "status": "Active" },
+    { "id": "EA-03", "name": "Repository Analysis Agent", "responsibility": "기존 프로젝트 분석", "permissions": "읽기만", "input": "저장소", "output": "레지스트리 갱신안", "skills": ["SK-03"], "status": "Active" },
+    { "id": "EA-04", "name": "Architecture Agent", "responsibility": "구조 및 모듈화 설계", "permissions": "docs·engineering 쓰기", "input": "US·MOD", "output": "C06 ADR 초안", "skills": ["SK-05"], "status": "Active" },
+    { "id": "EA-05", "name": "Design Agent", "responsibility": "상세 설계 및 Interface", "permissions": "docs·engineering 쓰기", "input": "ADR", "output": "IF·DM 갱신", "skills": ["SK-05"], "status": "Active" },
+    { "id": "EA-06", "name": "Implementation Agent", "responsibility": "코드 구현", "permissions": "작업 브랜치 쓰기 · PR 생성 (머지 불가)", "input": "영향 분석", "output": "PR", "skills": ["SK-07"], "status": "Active" },
+    { "id": "EA-07", "name": "Refactoring Agent", "responsibility": "기존 기능 보존 기반 구조 개선", "permissions": "작업 브랜치 쓰기", "input": "TD·Characterization Test", "output": "PR", "skills": ["SK-08"], "status": "Active" },
+    { "id": "EA-08", "name": "Code Review Agent", "responsibility": "코드 및 구조 검토", "permissions": "읽기 · PR 코멘트", "input": "PR diff", "output": "검토 의견", "skills": ["SK-09"], "status": "Active" },
+    { "id": "EA-09", "name": "Test Agent", "responsibility": "테스트 및 검증", "permissions": "tests 쓰기", "input": "PR", "output": "테스트·결과", "skills": ["SK-09"], "status": "Active" },
+    { "id": "EA-10", "name": "Security Agent", "responsibility": "보안 및 개인정보 검토", "permissions": "읽기 · PR 코멘트", "input": "PR (Level 5)", "output": "RSK 갱신", "skills": ["SK-09", "SK-11"], "status": "Active" },
+    { "id": "EA-11", "name": "Safety Agent", "responsibility": "산업 안전 및 AI 출력 위험 검토", "permissions": "읽기 · PR 코멘트", "input": "AI 관련 PR", "output": "POL-09 점검 결과", "skills": ["SK-09", "SK-11"], "status": "Active" },
+    { "id": "EA-12", "name": "Compliance Agent", "responsibility": "국제 표준 및 규제 검토", "permissions": "engineering 쓰기", "input": "standards.json", "output": "수준 평가 (증적 기반)", "skills": ["SK-11"], "status": "Active" },
+    { "id": "EA-13", "name": "Documentation Agent", "responsibility": "정본 및 Guide 관리", "permissions": "docs·engineering 쓰기", "input": "변경", "output": "Guide 재생성", "skills": ["SK-12", "SK-10"], "status": "Active" },
+    { "id": "EA-14", "name": "DevOps Agent", "responsibility": "CI/CD 및 배포", "permissions": ".github 쓰기 · 배포는 사용자 OK 후", "input": "release PR", "output": "배포 확인", "skills": ["SK-09"], "status": "Active" },
+    { "id": "EA-15", "name": "Operation Agent", "responsibility": "운영 및 장애 분석", "permissions": "읽기", "input": "INC", "output": "원인·조치 기록", "skills": ["SK-10"], "status": "Active" },
+    { "id": "EA-16", "name": "Configuration Agent", "responsibility": "버전 및 Lifecycle 추적", "permissions": "engineering 쓰기", "input": "레지스트리", "output": "trace 결과", "skills": ["SK-10"], "status": "Active" },
+
+    { "id": "AGT-01", "name": "Education Agent", "responsibility": "안전교육 콘텐츠 제공", "status": "Implemented", "impl": "src/worker/learn.js (AI 없음, 규칙 기반)", "model": "-", "humanApproval": "교육 발급은 담당자" },
+    { "id": "AGT-02", "name": "Translation Agent", "responsibility": "다국어 번역", "status": "Implemented", "impl": "api/translate.mjs · api/translate-quiz.mjs", "model": "Gemini/OpenAI (환경변수 선택)", "humanApproval": "운영자 검수 (POL-09)" },
+    { "id": "AGT-03", "name": "Translation Verification Agent", "responsibility": "번역 의미 및 안전 용어 검증", "status": "Implemented", "impl": "api/backtranslate.mjs + src/assets/agent.js (역번역 대조)", "model": "Gemini/OpenAI", "humanApproval": "운영자 판정", "risks": ["TD-12"] },
+    { "id": "AGT-04", "name": "Content Generation Agent", "responsibility": "교육 콘텐츠 생성", "status": "Implemented", "impl": "api/research.mjs · api/questions.mjs", "model": "Gemini/OpenAI", "humanApproval": "담당자 검토 표시 (AI 작성 문항)" },
+    { "id": "AGT-05", "name": "Safety Knowledge Agent", "responsibility": "안전 관련 지식 검색 및 근거 제공", "status": "Candidate", "risks": ["TD-19"] },
+    { "id": "AGT-06", "name": "Risk Assessment Support Agent", "responsibility": "작업별 위험 요소 분석 지원", "status": "Implemented", "impl": "api/hazards.mjs (사진 위험 지점 제안)", "model": "Gemini/OpenAI vision", "humanApproval": "담당자 확인" },
+    { "id": "AGT-07", "name": "Understanding Evaluation Agent", "responsibility": "교육 이해도 평가", "status": "Implemented", "impl": "src/worker/quiz.js (규칙 기반 채점 — 서버 재채점은 TD-02)", "model": "-", "risks": ["TD-02"] },
+    { "id": "AGT-08", "name": "Personalization Agent", "responsibility": "사용자별 맞춤 교육", "status": "Candidate" },
+    { "id": "AGT-09", "name": "Compliance Support Agent", "responsibility": "기업의 교육 및 안전관리 지원", "status": "Candidate" },
+    { "id": "AGT-10", "name": "Enterprise Assistant Agent", "responsibility": "기업 관리자 업무 지원", "status": "Candidate" },
+    { "id": "AGT-11", "name": "Reporting Agent", "responsibility": "교육 및 안전관리 현황 분석", "status": "Candidate", "impl": "현재는 src/admin/dashboard.js 집계 (AI 없음)" }
+  ],
+  "productAgentCommon": {
+    "$comment": "Product Agent 공통 기능 검토 영역 (§11). 지금 있는 것만 적는다.",
+    "modelProviderAbstraction": "api/_shared.mjs · api/_openai.mjs (공급사 선택)",
+    "guardrails": "api/_research.mjs·_hazards.mjs 모델 출력 거르기",
+    "humanApproval": "POL-09",
+    "auditLogging": "미구현 (TD-16)",
+    "agentEvaluation": "scripts/measure-ai.mjs · measure-hazards.mjs (QG-14)",
+    "promptManagement": "각 api/_*.mjs 상수 — 버전 관리 미흡",
+    "knowledgeRetrieval": "api/_official.mjs (사람이 확인한 공식 문서 목록)"
+  }
+}
