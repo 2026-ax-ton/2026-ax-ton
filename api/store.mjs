@@ -22,6 +22,7 @@ import { getSql, authed, withDb } from './_db.mjs';
 import { mergeList, canReplaceDoc, LIST_KEYS, DOC_KEYS } from './_merge.mjs';
 import { firstCourseProblem, firstApprovalProblem, stampApproval } from './_courses.mjs';
 import { gradeIncoming } from './_grade.mjs';
+import { phraseEvents, issueEvents, writeAudit } from './_audit.mjs';
 
 export const config = { maxDuration: 30 };
 
@@ -208,6 +209,9 @@ async function pushOnce(sql, account, key, incoming, baseVersion, cors) {
     log({ route: 'store/push', key, dropped, status: 200, err: '' });
   }
 
+  /* 🆕 2026-12-14 발급은 audit 에 남긴다 — 저장이 된 뒤에만 (심층분석 T06 · _audit.mjs) */
+  if (key === 'courses') await writeAudit(sql, account, issueEvents(base, merged));
+
   return json(200, {
     data: readFilter(key, account, saved[0].data), version: saved[0].version,
   }, cors);
@@ -216,14 +220,14 @@ async function pushOnce(sql, account, key, incoming, baseVersion, cors) {
 /** 문구 라이브러리 — 전 사업장 공용이라 행(문구 id)마다 따로 저장한다 */
 async function pushLibrary(sql, account, incoming, cors) {
   for (let attempt = 0; attempt < MAX_CAS_RETRY; attempt++) {
-    const r = await pushLibraryOnce(sql, incoming, cors);
+    const r = await pushLibraryOnce(sql, account, incoming, cors);
     if (r !== CAS_MISS) return r;
   }
   log({ route: 'store/push', key: 'library', status: 503, err: 'cas_retry_exhausted' });
   return fail(503, 'busy', '같은 문구를 여러 기기가 한꺼번에 저장하고 있습니다. 잠시 뒤 다시 보냅니다.', cors);
 }
 
-async function pushLibraryOnce(sql, incoming, cors) {
+async function pushLibraryOnce(sql, account, incoming, cors) {
   const list = Array.isArray(incoming) ? incoming : [];
   const rows = await sql`select id, data, version from library`;
   const base = (rows || []).map((r) => r.data);
@@ -246,6 +250,9 @@ async function pushLibraryOnce(sql, incoming, cors) {
     if (!saved || !saved.length) return CAS_MISS;
     if (saved[0].version > version) version = saved[0].version;
   }
+
+  /* 🆕 2026-12-14 문구·번역 판정이 바뀐 것은 audit 에 남긴다 — 누가 승인했는지 (T06 · SEC-06) */
+  await writeAudit(sql, account, phraseEvents(base, r.list));
 
   return json(200, { data: r.list, version }, cors);
 }

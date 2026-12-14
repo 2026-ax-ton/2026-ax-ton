@@ -33,7 +33,7 @@
         { "id": "POL-09-R2", "text": "Store.library 의 status === 'reviewed' 문구만 안전 지시로 쓴다", "check": "auto" },
         { "id": "POL-09-R3", "text": "AI 가 쓴 평가문항은 「AI 작성」으로 표시하고 담당자가 검토 표시를 해야 발급된다", "check": "auto" },
         { "id": "POL-09-R4", "text": "검수자 역할: 운영자(언어 검수 — 번역·역번역 판정), 담당자(현장 검수 — 설비·위험요소·문항 확인). 안전관리 전문가 검수는 사업장 PoC 전까지 역할만 정의하고 '미배정'으로 둔다", "check": "human" },
-        { "id": "POL-09-R5", "text": "승인·판정·발급은 누가·언제·무엇을 했는지 기록한다 (audit 테이블, SEC-06 — 서버 기록은 Step 4 에서 구현)", "check": "human" },
+        { "id": "POL-09-R5", "text": "승인·판정·발급은 누가·언제·무엇을 했는지 audit 표에 남긴다 — 교육 발급(course.issue)·문구 판정(phrase.status)·언어별 판정(phrase.lang). 익명 신고는 남기지 않는다 (C06 D-062, api/_audit.mjs)", "check": "auto" },
         { "id": "POL-09-R6", "text": "증빙에 '면책' 표현을 쓰지 않는다. AI 교육이 법정 안전교육 요건을 충족한다고 주장하지 않는다", "check": "auto" },
         { "id": "POL-09-R7", "text": "모델·프롬프트를 바꾸면 scripts/measure-ai.mjs 로 다시 재고 결과를 PR 에 적는다", "check": "human" }
       ],

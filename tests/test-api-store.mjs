@@ -84,6 +84,13 @@ function makeDb() {
       else data.library.push({ id, data: parsed, version: 1 });
       return Promise.resolve([{ version: data.library.find((r) => r.id === id).version }]);
     }
+    if (q.startsWith('insert into audit')) {
+      /* 🆕 T06 — 기록이 실패해도 저장은 된다: data.auditFails 면 던진다 */
+      if (data.auditFails) return Promise.reject(new Error('audit down'));
+      const [workplace_id, account_id, action, target] = vals;
+      (data.audit = data.audit || []).push({ workplace_id, account_id, action, target });
+      return Promise.resolve([]);
+    }
     throw new Error('가짜 DB가 모르는 질의: ' + q);
   }
   sql.query = () => Promise.resolve([]);
@@ -561,6 +568,46 @@ console.log = () => {};
   eq('★★ 옛 교육에 AI 문항을 몰래 더하면 400', (await put('courses', { data: sneaky }, ADMIN)).status, 400);
   eq('★ 발급 전(approved 아님)은 보지 않는다',
     (await send({ ...base, id: 'c-draft', approved: false, phraseIds: ['ph-wait'] })).status, 200);
+}
+
+/* ===================================================================
+   13. 🆕 2026-12-14 ★ 사람의 승인은 audit 에 남는다 (심층분석 T06 · SEC-06 · C06 D-062)
+   =================================================================== */
+{
+  const A = await import('../api/_audit.mjs');
+  const audit = () => fake.data.audit || [];
+  const n0 = audit().length;
+
+  /* 교육 발급 */
+  const cur = (await get('courses', ADMIN)).data.courses.data;
+  await put('courses', { data: cur.concat({ id: 'c-aud', title: '기록', equipmentId: 'e-press3', approved: true, phraseIds: ['ph-ok'], quiz: [] }) }, ADMIN);
+  const issue = audit().find((e) => e.action === 'course.issue' && e.target === 'c-aud');
+  ok('★★ 교육 발급이 audit 에 남는다', !!issue, JSON.stringify(audit().slice(n0)));
+  eq('누가 — 토큰의 계정', issue && issue.account_id, 'a1');
+  eq('어느 사업장', issue && issue.workplace_id, WP_A);
+  const n1 = audit().length;
+  await put('courses', { data: (await get('courses', ADMIN)).data.courses.data }, ADMIN);
+  eq('같은 목록을 다시 보내면 새로 남지 않는다', audit().length, n1);
+
+  /* 문구 판정 */
+  await put('library', { data: [{ id: 'ph-aud', ko: '기록 문구', status: 'waiting', translations: { km: { text: 'x', status: 'waiting' } } }] }, OPER);
+  await put('library', { data: [{ id: 'ph-aud', ko: '기록 문구', status: 'reviewed', translations: { km: { text: 'x', status: 'reviewed' } } }] }, OPER);
+  ok('★★ 문구 판정이 audit 에 남는다', audit().some((e) => e.action === 'phrase.status' && e.target === 'ph-aud:reviewed' && e.account_id === 'a4'));
+  ok('★ 언어별 판정도 남는다', audit().some((e) => e.action === 'phrase.lang' && e.target === 'ph-aud:km:reviewed'));
+
+  /* 기록이 실패해도 저장은 된다 */
+  fake.data.auditFails = true;
+  const r = await put('courses', { data: (await get('courses', ADMIN)).data.courses.data.concat({ id: 'c-aud2', title: '기록2', equipmentId: 'e-press3', approved: true, quiz: [] }) }, ADMIN);
+  fake.data.auditFails = false;
+  eq('★ audit 이 아파도 발급은 된다 (교육이 멈추지 않는다)', r.status, 200);
+
+  /* 단위 */
+  eq('판정이 그대로면 사건 없음', A.phraseEvents([{ id: 'p', status: 'reviewed' }], [{ id: 'p', status: 'reviewed' }]).length, 0);
+  eq('발급 전 교육은 사건 아님', A.issueEvents([], [{ id: 'x', approved: false }]).length, 0);
+
+  /* ★ 익명 신고는 audit 을 부르지 않는다 */
+  const rep = fs.readFileSync(new URL('../api/reports.mjs', import.meta.url), 'utf8');
+  ok('★★ 익명 신고 경로는 audit 을 쓰지 않는다 (익명이 깨진다)', !/_audit|insert into audit/.test(rep));
 }
 
 db.setSqlForTest(null);
