@@ -1,0 +1,17 @@
+{
+  "$comment": "Data Model Registry. 칼럼 정의의 정본은 db/migrations/001_init.sql 이다 — 여기는 목록·소유 모듈·개선 과제 연결만. 업무 데이터 대부분이 docs 테이블의 JSONB 한 덩어리에 들어 있다 (심층분석 T08).",
+  "version": "1.0.0",
+  "updated": "2026-12-07",
+  "items": [
+    { "id": "DM-01", "name": "workplaces", "kind": "table", "source": "db/migrations/001_init.sql", "owner": "MOD-14", "status": "Confirmed" },
+    { "id": "DM-02", "name": "accounts", "kind": "table", "source": "db/migrations/001_init.sql", "owner": "MOD-14", "pii": true, "status": "Confirmed" },
+    { "id": "DM-03", "name": "sessions", "kind": "table", "source": "db/migrations/001_init.sql", "owner": "MOD-14", "status": "Confirmed" },
+    { "id": "DM-04", "name": "docs (키별 JSONB — setup·courses·progress·posts·orders 등)", "kind": "table", "source": "db/migrations/001_init.sql", "owner": "MOD-13", "risks": ["TD-03", "TD-08", "TD-09"], "status": "Confirmed" },
+    { "id": "DM-05", "name": "library", "kind": "table", "source": "db/migrations/001_init.sql", "owner": "MOD-13", "status": "Inferred" },
+    { "id": "DM-06", "name": "reports", "kind": "table", "source": "db/migrations/001_init.sql", "owner": "MOD-17", "risks": ["RSK-07"], "status": "Confirmed" },
+    { "id": "DM-07", "name": "audit", "kind": "table", "source": "db/migrations/001_init.sql", "owner": "MOD-14", "risks": ["RSK-06"], "status": "Confirmed", "notes": "정의만 있고 주요 API 가 쓰지 않음 (SEC-06)" },
+    { "id": "DM-08", "name": "ai_usage", "kind": "table", "source": "db/migrations/001_init.sql", "owner": "MOD-15", "status": "Inferred" },
+    { "id": "DM-09", "name": "ai_usage_bucket", "kind": "table", "source": "db/migrations/001_init.sql", "owner": "MOD-15", "status": "Inferred" },
+    { "id": "DM-10", "name": "브라우저 Store 10개 키 (accounts·session·setup·library·courses·progress·reports·posts·prefs·orders)", "kind": "localStorage", "source": "src/assets/store.js", "owner": "MOD-01", "risks": ["RSK-02", "RSK-03"], "status": "Confirmed" }
+  ]
+}

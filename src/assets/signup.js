@@ -128,6 +128,7 @@
       joinOnServer(role, input);
       return;
     }
+    if (onServer) { showError('운영자 계정은 이 주소에서 만들 수 없습니다.'); return; }
 
     joinHere(input);
   });
@@ -169,8 +170,8 @@
         return;
       }
       if (r.code === 'offline') {
-        showError('서버에 닿지 못해 이 기기에만 만들었습니다.');
-        joinHere(input);
+        /* 🆕 2026-12-07 ★ 배포 주소에서는 이 기기에만 계정을 만들지 않는다 (T01 · C06 D-059) */
+        showError('서버에 닿지 못했습니다. 잠시 뒤 다시 가입해 주세요.');
         return;
       }
       showError(r.reason);

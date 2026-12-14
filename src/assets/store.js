@@ -267,6 +267,9 @@ var Store = (function () {
         }
         // 토큰이 만료됐다. 화면이 다음 가드에서 로그인으로 보낸다
         if (r.status === 401) { if (setState('offline')) fire([]); return; }
+        /* 🆕 2026-12-07 서버 쪽 사정(5xx — 동시 저장 503 포함, T03)이면 우리가 틀린 것이 아니다.
+           버리지 않고 쌓아 두었다가 다음에 다시 보낸다 */
+        if (r.status >= 500) { if (setState('offline')) fire([]); return; }
         // 우리가 보낸 것이 틀렸다 (400·403). 쌓아 두면 영영 안 빠진다
         if (!r.ok) {
           /* 이 변경은 이 브라우저에만 남는다. 담당자가 모르면 「저장됐다」고 믿는다 — 알린다 (2026-11-11 점검에서 찾음) */
@@ -348,9 +351,34 @@ var Store = (function () {
       state = 'idle';
     }
 
+    /* 🆕 2026-12-08 로그아웃 전에 대기열을 비운다 (심층분석 T04). 남은 건수를 돌려준다.
+       이미 보내는 중이면 끝날 때까지 기다리고, 그래도 남으면 한 번 더 보내 본다. 상한 ms 를 넘기면 그만둔다 */
+    function flush(ms) {
+      var until = Date.now() + (ms || 5000);
+      var tried = false;
+      return new Promise(function (resolve) {
+        (function tick() {
+          var left = outbox().length;
+          if (!on() || (!left && !sending) || Date.now() > until) { resolve(left); return; }
+          if (!sending) {
+            if (tried) { resolve(left); return; }
+            tried = true;
+            send().then(tick, tick);
+            return;
+          }
+          setTimeout(tick, 100);
+        })();
+      });
+    }
+
+    /* 이 기기의 캐시가 누구 것인가 — 다른 사람이 서버로 로그인하면 앞사람 것을 먼저 버린다 (T04).
+       새 저장 키를 만들지 않고 「내가 본 판」(sync.v1) 안에 둔다 */
+    function owner() { return meta()._owner || ''; }
+    function setOwner(userId) { var m = meta(); m._owner = userId || ''; writeJson(META_KEY, m); }
+
     return {
       on: on, queue: queue, send: send, pull: pull, every: every,
-      onChange: onChange, reset: reset,
+      onChange: onChange, reset: reset, flush: flush, owner: owner, setOwner: setOwner,
       onReject: function (fn) { rejectListeners.push(fn); },
       state: function () { return state; },
       pending: function () { return outbox(); },
@@ -778,6 +806,16 @@ var Store = (function () {
     return { ok: true };
   }
 
+  /* 🆕 2026-12-08 사업장 업무 데이터만 버린다 — 서버 모드 로그아웃·사용자 전환 (심층분석 T04 · SEC-03 · C06 D-060).
+     계정(accounts)·글자 크기(prefs)·로그인(session 은 Auth 가)은 그 기기의 것이라 남긴다.
+     서버에서 다시 받아오는 캐시라 지워도 잃는 것이 없다 — 보내지 못한 것이 있으면 부르는 쪽이 먼저 막는다 */
+  var WORKPLACE = [setup, courses, progress, posts, orders, library, reports];
+  function wipeWorkplace() {
+    for (var i = 0; i < WORKPLACE.length; i++) WORKPLACE[i].clear();
+    Sync.reset();
+    return true;
+  }
+
   function resetAll() {
     for (var i = 0; i < ALL.length; i++) ALL[i].clear();
     return true;
@@ -1056,6 +1094,6 @@ var Store = (function () {
 
     // 공통
     uid: uid, available: available,
-    exportAll: exportAll, importAll: importAll, resetAll: resetAll
+    exportAll: exportAll, importAll: importAll, resetAll: resetAll, wipeWorkplace: wipeWorkplace
   };
 })();
