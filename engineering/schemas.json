@@ -16,7 +16,7 @@
     "readiness":     { "file": "engineering/readiness.json",             "idPattern": "^DOD-\\d{2}$",   "required": ["id", "criterion", "status", "evidence"] }
   },
   "enums": {
-    "status": ["Confirmed", "Inferred", "Proposed", "Unknown", "Not Implemented", "Verification Required", "Open", "In Progress", "Resolved", "Active", "Candidate", "Implemented", "Planned", "Done", "Pass", "Fail"],
+    "status": ["Confirmed", "Inferred", "Proposed", "Unknown", "Not Implemented", "Verification Required", "Open", "In Progress", "Resolved", "Active", "Candidate", "Implemented", "Planned", "Done", "Pass", "Partial", "Fail"],
     "priority": ["P0", "P1", "P2"],
     "level": ["L0", "L1", "L2", "L3", "L4", "L5"],
     "mode": ["auto", "manual", "planned"]

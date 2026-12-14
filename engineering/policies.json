@@ -27,19 +27,19 @@
     { "id": "POL-08", "name": "Security", "purpose": "인증·권한·개인정보·Secret", "scope": "api/ · src/assets/auth.js · store.js", "owner": "yesol", "status": "Active", "verification": "tests/test-api-auth.mjs · test-no-secrets.mjs · RSK 레지스트리", "version": "C05 §2 + A05 현행", "refs": ["docs/documentations/00_개발컨벤션/C05_개발규칙.md", "docs/documentations/20_기술명세/A05_개인정보-처리방침-초안.md", "engineering/registries/risks.json"] },
     {
       "id": "POL-09", "name": "Safety", "purpose": "안전 관련 AI 출력이 검수 없이 노동자에게 가지 않게 하고, 검수 책임을 사람에게 둔다 (심층분석 T06)",
-      "scope": "AI 번역·역번역·교육 자동 생성·평가문항·위험 지점 제안 (api/translate·backtranslate·translate-quiz·research·hazards·questions·photos)", "owner": "yesol", "status": "Active", "version": "1.0.0",
+      "scope": "AI 번역·역번역·교육 자동 생성·평가문항·위험 지점 제안 (api/translate·backtranslate·translate-quiz·research·hazards·questions·photos)", "owner": "yesol", "status": "Active", "version": "1.1.0",
       "rules": [
         { "id": "POL-09-R1", "text": "AI 결과는 항상 waiting 으로 들어오고, 승인은 사람만 한다", "check": "auto" },
         { "id": "POL-09-R2", "text": "Store.library 의 status === 'reviewed' 문구만 안전 지시로 쓴다", "check": "auto" },
         { "id": "POL-09-R3", "text": "AI 가 쓴 평가문항은 「AI 작성」으로 표시하고 담당자가 검토 표시를 해야 발급된다", "check": "auto" },
         { "id": "POL-09-R4", "text": "검수자 역할: 운영자(언어 검수 — 번역·역번역 판정), 담당자(현장 검수 — 설비·위험요소·문항 확인). 안전관리 전문가 검수는 사업장 PoC 전까지 역할만 정의하고 '미배정'으로 둔다", "check": "human" },
-        { "id": "POL-09-R5", "text": "승인·판정·발급은 누가·언제·무엇을 했는지 audit 표에 남긴다 — 교육 발급(course.issue)·문구 판정(phrase.status)·언어별 판정(phrase.lang). 익명 신고는 남기지 않는다 (C06 D-062, api/_audit.mjs)", "check": "auto" },
+        { "id": "POL-09-R5", "text": "승인·판정·발급은 누가·언제·무엇을 했는지 audit 표에 남긴다 — 교육 발급·발급 취소(course.issue·course.revoke)·문구 판정(phrase.status)·언어별 판정(phrase.lang). 익명 신고는 남기지 않는다 (C06 D-062, api/_audit.mjs)", "check": "auto" },
         { "id": "POL-09-R6", "text": "증빙에 '면책' 표현을 쓰지 않는다. AI 교육이 법정 안전교육 요건을 충족한다고 주장하지 않는다", "check": "auto" },
         { "id": "POL-09-R7", "text": "모델·프롬프트를 바꾸면 scripts/measure-ai.mjs 로 다시 재고 결과를 PR 에 적는다", "check": "human" }
       ],
       "exceptions": "시연 데이터(seed)는 reviewed 로 미리 채워 둘 수 있다 — 운영 주소에서는 시연 모드를 쓰지 않는다 (T01)",
       "verification": "tests/test-agent-boundary.js · test-library.js · test-proof.js · test-legal-tag.js · QG-16·QG-17",
-      "history": [{ "version": "1.0.0", "date": "2026-12-07", "by": "yesol", "change": "신설 (Phase 0, 심층분석 T06 정책 부분)" }]
+      "history": [{ "version": "1.0.0", "date": "2026-12-07", "by": "yesol", "change": "신설 (Phase 0, 심층분석 T06 정책 부분)" }, { "version": "1.1.0", "date": "2026-12-15", "by": "yesol", "change": "R5 를 서버 audit 기록으로 구현(C06 D-062)·자동 검사로 — Step 5 점검 반영" }]
     },
     { "id": "POL-10", "name": "Testing", "purpose": "테스트 전략과 완료 기준", "scope": "tests/", "owner": "yesol", "status": "Active", "verification": "CI run-all (ruleset 필수 검사)", "version": "C05 §7 + C04 §4 DoD 현행", "refs": ["docs/documentations/00_개발컨벤션/C05_개발규칙.md", "docs/documentations/40_캡스톤산출물/D07_시험결과서.md", "tests/README.md"] },
     {
@@ -65,7 +65,7 @@
         { "id": "POL-12-R3", "text": "위험도와 무관하게 승인이 필요한 변경: 아키텍처 기준선 · Breaking API · DB 마이그레이션 · 인증·권한 구조 · 안전교육 승인 절차 · 개인정보 처리 · 기존 데이터·파일의 파괴적 변경 · 운영 배포 · Engineering Governance Policy 변경", "check": "human" },
         { "id": "POL-12-R4", "text": "환경변수는 이름만 문서에 쓰고 값은 쓰지 않는다 (A04)", "check": "auto" },
         { "id": "POL-12-R5", "text": "배포할 때마다 src/sw.js 의 VERSION 을 올린다", "check": "human" },
-        { "id": "POL-12-R6", "text": "Policy·Skill 은 version 필드로 버전을 관리하고 바꿀 때 history 에 한 줄 남긴다", "check": "auto" }
+        { "id": "POL-12-R6", "text": "Policy·Skill 은 version 필드로 버전을 관리하고 바꿀 때 history 에 한 줄 남긴다", "check": "human" }
       ],
       "exceptions": "없음",
       "verification": "PR 템플릿 위험도 칸 · test-no-secrets.mjs · test-offline.js(sw 목록)",

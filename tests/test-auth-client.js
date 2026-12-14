@@ -183,6 +183,18 @@ const USER = {
     t.$('form-login').dispatchEvent(new t.win.Event('submit'));
     await tick();
     ok('★★ 시연 관리자 계정이 뒷문이 되지 않는다', !t.nav.length, JSON.stringify(t.nav));
+  }
+
+  {
+    /* 🆕 2026-12-15 (Step 5 점검) T01 전에 배포 주소에서 채운 옛 예시 계정 — demo 표시가 없어도 1234 로는 못 들어간다 */
+    const t = openLogin([{ dead: true }]);
+    t.win.Store.accounts.save(t.win.Seed.ACCOUNTS.map((a) => { const c = { ...a }; delete c.demo; return c; }));
+    t.$('login-id').value = 'kim@daesung.co.kr';
+    t.$('login-pw').value = '1234';
+    t.$('form-login').dispatchEvent(new t.win.Event('submit'));
+    await tick();
+    ok('★★ 표시 없는 옛 시연 계정도 뒷문이 되지 않는다', !t.nav.length, JSON.stringify(t.nav));
+    ok('세션이 남지 않았다 (옛 계정)', !t.win.Store.session.load().userId);
     has('시연 계정은 이 주소에서 못 쓴다고 알린다', t.$('login-error').textContent, '시연 계정');
     ok('세션이 남지 않았다', !t.win.Store.session.load().userId);
   }

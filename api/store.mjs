@@ -219,18 +219,21 @@ async function pushOnce(sql, account, key, incoming, baseVersion, cors) {
 
 /** 문구 라이브러리 — 전 사업장 공용이라 행(문구 id)마다 따로 저장한다 */
 async function pushLibrary(sql, account, incoming, cors) {
+  /* 🆕 2026-12-15 첫 시도에 읽은 판을 audit 의 「전」으로 쓴다 — 다시 시도하면 앞서 쓴 문구가 「전」에 이미 들어 있어 판정 기록이 빠졌다 */
+  const ctx = { before: null };
   for (let attempt = 0; attempt < MAX_CAS_RETRY; attempt++) {
-    const r = await pushLibraryOnce(sql, account, incoming, cors);
+    const r = await pushLibraryOnce(sql, account, incoming, cors, ctx);
     if (r !== CAS_MISS) return r;
   }
   log({ route: 'store/push', key: 'library', status: 503, err: 'cas_retry_exhausted' });
   return fail(503, 'busy', '같은 문구를 여러 기기가 한꺼번에 저장하고 있습니다. 잠시 뒤 다시 보냅니다.', cors);
 }
 
-async function pushLibraryOnce(sql, account, incoming, cors) {
+async function pushLibraryOnce(sql, account, incoming, cors, ctx) {
   const list = Array.isArray(incoming) ? incoming : [];
   const rows = await sql`select id, data, version from library`;
   const base = (rows || []).map((r) => r.data);
+  if (ctx && !ctx.before) ctx.before = base;
   const known = {};
   (rows || []).forEach((r) => { known[r.id] = r.version; });
 
@@ -252,7 +255,7 @@ async function pushLibraryOnce(sql, account, incoming, cors) {
   }
 
   /* 🆕 2026-12-14 문구·번역 판정이 바뀐 것은 audit 에 남긴다 — 누가 승인했는지 (T06 · SEC-06) */
-  await writeAudit(sql, account, phraseEvents(base, r.list));
+  await writeAudit(sql, account, phraseEvents((ctx && ctx.before) || base, r.list));
 
   return json(200, { data: r.list, version }, cors);
 }

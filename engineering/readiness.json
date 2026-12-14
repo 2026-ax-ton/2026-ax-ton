@@ -1,19 +1,19 @@
 {
   "$comment": "Phase 0 Readiness — 마스터 프롬프트 §29 Definition of Done 20개 자가 평가. 검증할 수 없는 조건은 Pass 로 쓰지 않는다 (Unknown + 사유). Step 5 독립 점검에서 다시 매긴다.",
   "version": "1.0.0",
-  "updated": "2026-12-07",
+  "updated": "2026-12-15",
   "baseline": "develop 4f3d7fe",
   "items": [
     { "id": "DOD-01", "criterion": "기존 프로젝트의 기준 상태가 확보되었다", "status": "Pass", "evidence": "baseline develop 4f3d7fe · engineering/registries/modules.json" },
-    { "id": "DOD-02", "criterion": "기존 코드와 개발자 작업이 보호되었다", "status": "Pass", "evidence": "제품 코드(src/·api/) 변경 0 · 작업 브랜치 + PR · ruleset" },
+    { "id": "DOD-02", "criterion": "기존 코드와 개발자 작업이 보호되었다", "status": "Partial", "evidence": "제품 코드(src/·api/) 변경 0 · 작업 브랜치 + PR · ruleset · 2026-12-15 Step 5: 「제품 코드 변경 0」은 P0 커밋 뒤로 사실이 아니다 — 보호(CI·PR·ruleset)는 유지" },
     { "id": "DOD-03", "criterion": "프로젝트의 공통 Engineering Policy가 정의되었다", "status": "Pass", "evidence": "engineering/policies.json (14종, 새 정책 6 + 기존 C 문서 참조 8)" },
     { "id": "DOD-04", "criterion": "현재 및 목표 프로젝트 구조가 구분되어 있다", "status": "Pass", "evidence": "engineering/structure.json" },
     { "id": "DOD-05", "criterion": "AGENTS.md가 공통 진입점으로 구성되었다", "status": "Pass", "evidence": "AGENTS.md · CLAUDE.md 첫 줄 @AGENTS.md" },
     { "id": "DOD-06", "criterion": "12개 핵심 Skill이 실제로 구성되었다", "status": "Pass", "evidence": ".claude/skills/*/SKILL.md 12개 · engineering check" },
-    { "id": "DOD-07", "criterion": "Skill 간 역할 및 참조 관계가 검증되었다", "status": "Pass", "evidence": "engineering check — related·policy·gate 참조 존재 확인" },
+    { "id": "DOD-07", "criterion": "Skill 간 역할 및 참조 관계가 검증되었다", "status": "Partial", "evidence": "engineering check — related·policy·gate 참조 존재 확인 · 2026-12-15 Step 5: check 는 참조 존재만 본다. 의미 충돌(POL-12-R2 머지 전 ↔ SK-01 구현 전 승인 시점)은 검증 안 함" },
     { "id": "DOD-08", "criterion": "전문 Engineering Agent 역할이 정의되었다", "status": "Pass", "evidence": "engineering/registries/agents.json EA-01~16" },
-    { "id": "DOD-09", "criterion": "요구사항 및 설계 결정 관리 체계가 구축되었다", "status": "Pass", "evidence": "기존 D04 US · C06 ADR 를 externalIds 로 연결 (복제하지 않음)" },
-    { "id": "DOD-10", "criterion": "Lifecycle Traceability 관리 체계가 구축되었다", "status": "Pass", "evidence": "scripts/engineering.mjs trace · engineering/lifecycle.json" },
+    { "id": "DOD-09", "criterion": "요구사항 및 설계 결정 관리 체계가 구축되었다", "status": "Partial", "evidence": "기존 D04 US · C06 ADR 를 externalIds 로 연결 (복제하지 않음) · 2026-12-15 Step 5: 스토리 상태 필드·요구↔ADR 충돌 절차 없음" },
+    { "id": "DOD-10", "criterion": "Lifecycle Traceability 관리 체계가 구축되었다", "status": "Partial", "evidence": "scripts/engineering.mjs trace · engineering/lifecycle.json · 2026-12-15 Step 5: trace 는 참조 존재 확인뿐, 요구→모듈→테스트 사슬 없음" },
     { "id": "DOD-11", "criterion": "국제 표준 적용성과 반영 수준 관리 체계가 구축되었다", "status": "Pass", "evidence": "engineering/registries/standards.json (L0/L1, 원문 미확인 표시)" },
     { "id": "DOD-12", "criterion": "산업 안전 및 다국어 교육 관련 위험이 관리 대상에 포함되었다", "status": "Pass", "evidence": "risks.json RSK-01~07 · TD-01~23 · POL-09" },
     { "id": "DOD-13", "criterion": "Quality Gate가 정의되었다", "status": "Pass", "evidence": "engineering/quality-gates.json QG-01~18 (auto 10 · manual 5 · planned 3)" },
@@ -23,6 +23,6 @@
     { "id": "DOD-17", "criterion": "불필요한 Markdown 문서가 생성되지 않았다", "status": "Pass", "evidence": "새 .md 는 AGENTS.md · SKILL.md 12 · PR 템플릿뿐" },
     { "id": "DOD-18", "criterion": "기존 프로젝트의 정상 기능이 가능한 범위에서 검증되었다", "status": "Pass", "evidence": "tests/run-all.js 전체 통과 (PR 에 건수)" },
     { "id": "DOD-19", "criterion": "향후 Refactoring Roadmap이 정의되었다", "status": "Pass", "evidence": "engineering/roadmap.json PH-0~9" },
-    { "id": "DOD-20", "criterion": "미완료 항목, 검증 불가 항목 및 위험이 명확하게 관리된다", "status": "Pass", "evidence": "QG planned 3 · STD edition Verification Required · Product Agent Candidate 6" }
+    { "id": "DOD-20", "criterion": "미완료 항목, 검증 불가 항목 및 위험이 명확하게 관리된다", "status": "Partial", "evidence": "QG planned 3 · STD edition Verification Required · Product Agent Candidate 6 · 2026-12-15 Step 5: Resolved 과대 표시를 바로잡음(TD-01·TD-06·RSK-02 → In Progress, RSK-06 In Progress) — 다음 점검에서 재확인" }
   ]
 }

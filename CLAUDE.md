@@ -44,7 +44,7 @@
 2. **받아오기** — `git fetch origin` → `git merge origin/develop` (충돌이 나면 멈추고 쉬운 말로 설명)
 3. **읽기** — `docs/07-next-tasks.md` 의 **"★ 지난 세션이 끝난 자리"**(맨 위 블록)와 **T 절** →
    고를 항목의 **근거** 칸에 적힌 문서 (A02 해당 절 · PRD · SPEC — `docs/documentations/20_기술명세/`)
-4. **기준선 검사** — `NODE_PATH=~/jsdom-box/node_modules node tests/run-all.js`.
+4. **기준선 검사** — `npm test` (처음 한 번 `npm ci`, C06 D-057).
    시작 전에 깨져 있으면 그것부터 사용자에게 알리고 고칩니다
 5. **말하기** — 지금 상태를 한 문단으로 말하고, **T 절의 `- [ ]` 중 맨 위 것 하나**를 고릅니다.
    ⚠️ 「데이터 모양 변경」·「사용자 계정 작업」 표시가 없으면 **허락을 기다리지 않고 바로 시작**합니다

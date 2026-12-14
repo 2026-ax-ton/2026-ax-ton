@@ -1,7 +1,8 @@
 /* 승인 기록 — 사람이 내린 검수·발급 결정을 audit 표에 남긴다 (심층분석 T06 · SEC-06 · C06 D-062 · POL-09-R5).
 
    남기는 것 (사람의 결정만)
-     course.issue        담당자가 교육을 발급했다              target = 교육 id
+     course.issue        담당자가 교육을 발급했다 (미발급 → 발급)   target = 교육 id
+     course.revoke       발급을 거뒀거나 발급된 교육을 지웠다       target = 교육 id
      phrase.status       운영자가 문구 전체 판정을 바꿨다      target = 문구id:판정
      phrase.lang         운영자가 언어별 번역 판정을 바꿨다    target = 문구id:언어:판정
 
@@ -34,12 +35,15 @@ export function phraseEvents(before, after) {
   return out;
 }
 
-/** 교육 목록 전후 — 새로 발급된 교육 */
+/** 교육 목록 전후 — 발급 전환·발급 취소 (🆕 2026-12-15 새 id 가 아니라 상태 전환으로 본다) */
 export function issueEvents(before, after) {
-  const had = new Set((Array.isArray(before) ? before : []).filter((c) => c && c.id).map((c) => c.id));
-  return (Array.isArray(after) ? after : [])
-    .filter((c) => c && c.id && c.approved === true && !had.has(c.id))
-    .map((c) => ({ action: 'course.issue', target: String(c.id) }));
+  const issued = (list) => new Set((Array.isArray(list) ? list : []).filter((c) => c && c.id && c.approved === true).map((c) => c.id));
+  const was = issued(before);
+  const now = issued(after);
+  const out = [];
+  now.forEach((id) => { if (!was.has(id)) out.push({ action: 'course.issue', target: String(id) }); });
+  was.forEach((id) => { if (!now.has(id)) out.push({ action: 'course.revoke', target: String(id) }); });
+  return out;
 }
 
 export async function writeAudit(sql, account, events) {

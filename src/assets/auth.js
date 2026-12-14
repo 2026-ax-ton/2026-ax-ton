@@ -225,6 +225,9 @@ var Auth = (function () {
     return { ok: true, account: account };
   }
 
+  /* 시연 계정의 공개 비밀번호 (seed.js · CLAUDE.md 확인 방법) — 배포 주소에서는 받지 않는다 */
+  var DEMO_PW = '1234';
+
   function login(userId, pw, opts) {
     userId = (userId || '').trim();
     var acc = Store.findBy(Store.accounts.load(), 'userId', userId);
@@ -235,8 +238,10 @@ var Auth = (function () {
       return { ok: false, reason: '아이디 또는 비밀번호가 맞지 않습니다.' };
     }
     /* ★ 배포 주소에서는 시연 계정(비밀번호가 공개된 1234)으로 들어가지 못한다 (T01).
-       서버에 닿지 못할 때 이 기기 계정으로 넘어가는 길이 시연 관리자 계정의 뒷문이 되지 않게 */
-    if (acc.demo && canServer()) {
+       서버에 닿지 못할 때 이 기기 계정으로 넘어가는 길이 시연 관리자 계정의 뒷문이 되지 않게.
+       🆕 2026-12-15 (Step 5 점검) 공개된 시연 비밀번호(1234)도 막는다 — T01 전에 이 주소에서 채운
+       예시 계정에는 demo 표시가 없다. 그 밖의 옛 계정은 서버가 아플 때 교육을 이어 가는 길이라 그대로 둔다 */
+    if ((acc.demo || pw === DEMO_PW) && canServer()) {
       return { ok: false, reason: '이 주소에서는 시연 계정을 쓸 수 없습니다. 서버 계정으로 로그인해 주세요.' };
     }
     /* 옛 계정(원문 비밀번호)은 맞게 들어온 김에 해시로 바꿔 둔다. 시연 계정은 공개 값이라 그대로 */

@@ -19,7 +19,7 @@
     { "id": "QG-14", "name": "Agent Evaluation", "mode": "manual", "applies": "모델·프롬프트 변경", "target": "AI 번역·문항·위험 지점", "tool": "scripts/measure-ai.mjs", "pass": "실측 결과를 PR 에 적음 (표본·조건 포함)", "onFail": "변경 보류", "evidence": "PR 본문", "owner": "yesol" },
     { "id": "QG-15", "name": "Release Readiness", "mode": "manual", "applies": "develop→main", "target": "배포", "tool": "POL-13", "pass": "사용자 OK · sw VERSION · 배포 후 확인", "onFail": "Rollback (POL-13-R4)", "evidence": "PR 코멘트", "owner": "yesol" },
     { "id": "QG-16", "name": "Translation Quality", "mode": "auto", "applies": "번역 관련 변경", "target": "검수 상태 경계", "tool": "tests/test-agent-boundary.js", "pass": "통과 + 의미 검증은 사람 (TD-12 전까지)", "onFail": "머지 불가", "evidence": "CI", "owner": "yesol" },
-    { "id": "QG-17", "name": "Safety Content Verification", "mode": "auto", "applies": "교육·문구·증빙 변경", "target": "reviewed 만 사용 · 면책 금지", "tool": "tests/test-library.js", "pass": "통과 + 전문가 검수는 미배정 (POL-09-R4)", "onFail": "머지 불가", "evidence": "CI", "owner": "yesol" },
-    { "id": "QG-18", "name": "Enterprise Data Isolation", "mode": "planned", "applies": "인증·Store·api 변경", "target": "사업장 간 데이터 · 로그아웃 후 로컬 데이터", "tool": "없음 — TD-04 에서 테스트 추가", "pass": "-", "onFail": "-", "evidence": "-", "owner": "yesol" }
+    { "id": "QG-17", "name": "Safety Content Verification", "mode": "auto", "applies": "교육·문구·증빙 변경", "target": "reviewed 만 사용 · 면책 금지", "tool": "tests/test-library.js · tests/test-api-store.mjs §12·§14 (서버 발급 승인)", "pass": "통과 + 전문가 검수는 미배정 (POL-09-R4)", "onFail": "머지 불가", "evidence": "CI", "owner": "yesol" },
+    { "id": "QG-18", "name": "Enterprise Data Isolation", "mode": "auto", "applies": "인증·Store·api 변경", "target": "사업장 간 데이터 · 로그아웃 후 로컬 데이터", "tool": "tests/test-auth-client.js §9 (로그아웃·사람 바뀜 지움, D-060) · tests/test-api-store.mjs (사업장 경계)", "pass": "통과", "onFail": "머지 불가", "evidence": "CI", "owner": "yesol" }
   ]
 }

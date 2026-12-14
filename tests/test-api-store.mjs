@@ -610,6 +610,72 @@ console.log = () => {};
   ok('★★ 익명 신고 경로는 audit 을 쓰지 않는다 (익명이 깨진다)', !/_audit|insert into audit/.test(rep));
 }
 
+/* ===================================================================
+   14. 🆕 2026-12-15 ★ Step 5 독립 점검이 찾은 우회 (C06 D-061·D-062·D-058 보완)
+   =================================================================== */
+{
+  const C = await import('../api/_courses.mjs');
+  const G = await import('../api/_grade.mjs');
+  const A = await import('../api/_audit.mjs');
+  const audit = () => fake.data.audit || [];
+  const bad = { id: 'c-flip', title: '뒤집기', equipmentId: 'e-press3', phraseIds: ['ph-BAD'], quiz: [] };
+
+  /* 초안을 먼저 저장하고 발급으로 뒤집기 */
+  const cur = (await get('courses', ADMIN)).data.courses.data;
+  eq('초안(approved:false) 저장은 된다', (await put('courses', { data: cur.concat({ ...bad, approved: false }) }, ADMIN)).status, 200);
+  const cur2 = (await get('courses', ADMIN)).data.courses.data;
+  const flip = await put('courses', { data: cur2.map((c) => (c.id === 'c-flip' ? { ...c, approved: true } : c)) }, ADMIN);
+  eq('★★ 초안을 발급으로 뒤집어도 검수 안 된 문구는 막힌다', flip.status, 400);
+  eq('거절 사유', flip.data.error, 'not_approved');
+
+  /* approved: 1 */
+  const one = await put('courses', { data: cur2.concat({ ...bad, id: 'c-one', phraseIds: [], approved: 1 }) }, ADMIN);
+  eq('★★ approved 가 true·false 가 아니면 거절', one.status, 400);
+
+  /* 깨끗한 초안 → 발급: 그때 발급자·audit */
+  const clean = { id: 'c-flip2', title: '정상', equipmentId: 'e-press3', phraseIds: ['ph-ok'], quiz: [] };
+  await put('courses', { data: cur2.concat({ ...clean, approved: false }) }, ADMIN);
+  const cur3 = (await get('courses', ADMIN)).data.courses.data;
+  eq('검사 통과 후 발급', (await put('courses', { data: cur3.map((c) => (c.id === 'c-flip2' ? { ...c, approved: true } : c)) }, ADMIN)).status, 200);
+  const row = (await get('courses', ADMIN)).data.courses.data.find((c) => c.id === 'c-flip2');
+  eq('★ 뒤집어 발급해도 발급자가 찍힌다', row && row.approvedBy, 'kim@daesung.co.kr');
+  ok('★ 뒤집어 발급해도 audit 에 남는다', audit().some((e) => e.action === 'course.issue' && e.target === 'c-flip2'));
+
+  /* 발급자 위조 */
+  const forged = C.stampApproval([{ id: 'x', approved: true, approvedBy: 'mallory', approvedAt: '2000-01-01' }],
+    [{ id: 'x', approved: true, approvedBy: 'kim', approvedAt: '2026-12-01' }], 'u', 'now')[0];
+  eq('★ 이미 발급된 교육의 발급자는 기기가 못 바꾼다', forged.approvedBy, 'kim');
+  eq('발급 시각도', forged.approvedAt, '2026-12-01');
+  eq('발급 전 교육에 기기가 적은 발급자는 버린다', C.stampApproval([{ id: 'y', approved: false, approvedBy: 'm' }], [], 'u', 'n')[0].approvedBy, undefined);
+
+  /* 발급 취소 */
+  eq('★ 발급 취소도 audit 사건', JSON.stringify(A.issueEvents([{ id: 'z', approved: true }], [{ id: 'z', approved: false }])), JSON.stringify([{ action: 'course.revoke', target: 'z' }]));
+  eq('발급된 교육을 지워도 취소 사건', A.issueEvents([{ id: 'z', approved: true }], []).length, 1);
+
+  /* 채점 우회 */
+  const course = { id: 'cx', quiz: [{ id: 'a', type: 'choice', answer: 1 }] };
+  const NOW = '2026-12-15T00:00:00.000Z';
+  const base = [{ workerId: 'w', courseId: 'cx', learnedAt: '2026-12-01', quiz: { passed: false, score: 0, at: '2026-12-02', attempt: 1, firstPassed: false } }];
+  const wiped = G.gradeIncoming([{ workerId: 'w', courseId: 'cx', learnedAt: '2099-01-01', quiz: null }], base, [course], NOW)[0];
+  ok('★★ quiz:null 로 서버의 미통과 기록을 지우지 못한다', wiped.quiz && wiped.quiz.passed === false, JSON.stringify(wiped));
+  eq('★ 미래 learnedAt 은 서버 시각으로 깎인다', wiped.learnedAt, NOW);
+  const retake = G.gradeIncoming([{ workerId: 'w', courseId: 'cx', quiz: { asked: ['a'], responses: [{ pick: 1 }], at: '2099-01-01', attempt: 1, firstPassed: true } }], base, [course], NOW)[0].quiz;
+  eq('다시 풀어 맞으면 통과', retake.passed, true);
+  eq('★★ 첫 응시 통과는 서버의 앞 기록으로 — 기기가 true 라고 해도', retake.firstPassed, false);
+  eq('★ 몇 번째 응시도 서버가 센다', retake.attempt, 2);
+  eq('★ 미래 응시 시각은 서버 시각으로', retake.at, NOW);
+  const first = G.gradeIncoming([{ workerId: 'n', courseId: 'cx', quiz: { asked: ['a'], responses: [{ pick: 0 }], firstPassed: true, attempt: 9 } }], [], [course], NOW)[0].quiz;
+  ok('첫 응시는 그 결과가 첫 통과 여부', first.firstPassed === false && first.attempt === 1, JSON.stringify(first));
+  eq('새 행 quiz:null 은 그대로 (아직 안 풂)', G.gradeIncoming([{ workerId: 'n2', courseId: 'cx', quiz: null }], [], [course], NOW)[0].quiz, null);
+
+  /* 문구 판정 audit — 다시 시도해도 빠지지 않는다 */
+  await put('library', { data: [{ id: 'ph-ra', ko: '가', status: 'waiting' }, { id: 'ph-rb', ko: '나', status: 'waiting' }] }, OPER);
+  /* 첫 문구는 써지고 둘째 문구에서 남이 끼어들어 다시 시도 → 다시 읽은 판에는 첫 문구가 이미 reviewed */
+  fake.data.race = () => { fake.data.library.find((x) => x.id === 'ph-rb').version += 1; };
+  await put('library', { data: [{ id: 'ph-ra', ko: '가', status: 'reviewed' }, { id: 'ph-rb', ko: '나', status: 'reviewed' }] }, OPER);
+  ok('★ 동시 저장으로 다시 시도해도 문구 판정 audit 이 남는다', audit().some((e) => e.action === 'phrase.status' && e.target === 'ph-ra:reviewed'));
+}
+
 db.setSqlForTest(null);
 console.log = realLog;
 report('/api/store — 동기화와 합치기 (T12)');

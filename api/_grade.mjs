@@ -88,14 +88,25 @@ export function gradeQuiz(quiz, course, now) {
 export function gradeIncoming(incoming, base, courses, now) {
   if (!Array.isArray(incoming)) return incoming;
   const keyOf = (r) => r && r.workerId + '|' + r.courseId;
-  const before = {};
-  (Array.isArray(base) ? base : []).forEach((r) => { if (r && r.quiz) before[keyOf(r)] = JSON.stringify(r.quiz); });
+  const prevQuiz = {};
+  (Array.isArray(base) ? base : []).forEach((r) => { if (r && r.quiz) prevQuiz[keyOf(r)] = r.quiz; });
   const courseById = {};
   (Array.isArray(courses) ? courses : []).forEach((c) => { if (c && c.id) courseById[c.id] = c; });
+  /* 🆕 2026-12-15 (Step 5 점검) 기기 시각은 서버 시각을 넘지 못한다 — 미래 시각으로 병합을 이기는 것을 막는다 */
+  const clamp = (v) => (v && Date.parse(v) > Date.parse(now) ? now : v);
 
   return incoming.map((row) => {
-    if (!row || !row.quiz || typeof row.quiz !== 'object') return row;
-    if (before[keyOf(row)] === JSON.stringify(row.quiz)) return row;
-    return { ...row, quiz: gradeQuiz(row.quiz, courseById[row.courseId] || null, now) };
+    if (!row) return row;
+    const prev = prevQuiz[keyOf(row)];
+    const fixed = row.learnedAt ? { ...row, learnedAt: clamp(row.learnedAt) } : row;
+    /* 🆕 quiz:null 로 서버의 응시 결과(미통과 포함)를 지우지 못한다 */
+    if (!row.quiz || typeof row.quiz !== 'object') return prev && 'quiz' in row ? { ...fixed, quiz: prev } : fixed;
+    if (prev && JSON.stringify(prev) === JSON.stringify(row.quiz)) return fixed;
+    const graded = gradeQuiz(row.quiz, courseById[row.courseId] || null, now);
+    if (graded.at) graded.at = clamp(graded.at);
+    /* 🆕 몇 번째 응시·첫 응시 통과는 서버가 앞 기록으로 센다 (대시보드 「최초 통과율」 조작 차단) */
+    graded.attempt = prev ? (prev.attempt || 1) + 1 : 1;
+    graded.firstPassed = prev ? (prev.firstPassed !== undefined ? prev.firstPassed : !!prev.passed) : graded.passed;
+    return { ...fixed, quiz: graded };
   });
 }

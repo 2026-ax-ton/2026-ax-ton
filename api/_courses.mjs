@@ -88,8 +88,12 @@ export function courseProblem(row, equipmentIds) {
      ② AI 가 쓴 문항(aiWritten)이 있으면 담당자 검토 표시(aiDraft.aiReviewed)가 있어야 한다
      ③ 「확인 필요」 위험요소(status 가 ok·manager 가 아님)는 담당자 판정(judged: right·edit)이 있어야 한다 */
 export function approvalProblem(row, old, reviewedIds) {
-  if (!row || row.approved !== true) return '';
-  const prev = old || {};
+  if (!row) return '';
+  /* 🆕 2026-12-15 (Step 5 점검) — approved: 1 같은 참 값은 서버 검사를 빠져나가는데 노동자 화면은 발급으로 봤다 */
+  if (row.approved !== undefined && typeof row.approved !== 'boolean') return '발급 표시(approved)는 true·false 만 받습니다';
+  if (row.approved !== true) return '';
+  /* 🆕 2026-12-15 미발급 → 발급으로 바뀌는 순간에는 **전부** 본다 (초안을 먼저 저장하고 뒤집는 우회 차단) */
+  const prev = old && old.approved === true ? old : {};
   const had = (list, key) => new Set((Array.isArray(list) ? list : []).map((x) => (key ? x && x[key] : x)));
   const oldPhrases = had(prev.phraseIds);
   const newPhrases = (Array.isArray(row.phraseIds) ? row.phraseIds : []).filter((id) => !oldPhrases.has(id));
@@ -118,12 +122,19 @@ export function firstApprovalProblem(incoming, current, reviewedIds) {
   return null;
 }
 
-/** 새로 발급된 교육에 누가·언제 발급했는지 서버가 적는다 (기기 시각·기기 말을 믿지 않는다) */
+/** 발급자·발급 시각은 서버만 적는다 (기기 시각·기기 말을 믿지 않는다).
+    🆕 2026-12-15 미발급 → 발급 전환에 찍고, 이미 발급된 교육은 서버에 있던 값을 지킨다 (기기가 보낸 값은 버린다) */
 export function stampApproval(incoming, current, userId, now) {
-  const before = new Set((Array.isArray(current) ? current : []).filter((r) => r && r.id).map((r) => r.id));
+  const before = new Map((Array.isArray(current) ? current : []).filter((r) => r && r.id).map((r) => [r.id, r]));
   return (Array.isArray(incoming) ? incoming : []).map((row) => {
-    if (!row || !row.id || row.approved !== true || before.has(row.id)) return row;
-    return { ...row, approvedBy: userId, approvedAt: now };
+    if (!row || !row.id) return row;
+    const old = before.get(row.id);
+    const { approvedBy, approvedAt, ...rest } = row;
+    if (row.approved !== true) return rest;
+    if (old && old.approved === true) {
+      return old.approvedBy ? { ...rest, approvedBy: old.approvedBy, approvedAt: old.approvedAt } : rest;
+    }
+    return { ...rest, approvedBy: userId, approvedAt: now };
   });
 }
 
