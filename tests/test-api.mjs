@@ -479,7 +479,8 @@ console.log = function () { logs.push([].slice.call(arguments).join(' ')); };
   files.forEach((f) => {
     const code = fs.readFileSync(path.join(dir, f), 'utf8');
     ok(f + ': 키 문자열이 없다', !/AIza[0-9A-Za-z_-]{10,}/.test(code));
-    ok(f + ': 승인 상태를 만들지 않는다', !/['"]reviewed['"]/.test(code));
+    /* 2026-12-09 (T05) — 승인을 **만드는 것**(: 'reviewed' · = 'reviewed')만 막는다. 검수 완료인지 **보는 것**(=== 'reviewed')은 서버의 일이다 */
+    ok(f + ': 승인 상태를 만들지 않는다', !/(?:[:]|(?<![=!])=)\s*['"]reviewed['"]/.test(code));
   });
 }
 
