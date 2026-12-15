@@ -45,7 +45,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <p><b>SAFE-LANG</b> — 이주노동자 안전교육 이해도 검증 플랫폼. 정적 HTML + 바닐라 JS(<code>src/</code>, 의존성 0) · Vercel 서버 함수(<code>api/</code>) · Neon Postgres · Vercel Blob.</p>
 <div class="cards">
 <div><b>21</b>모듈</div><div><b>15</b>인터페이스</div><div><b>66</b>요구사항 (D04 US)</div><div><b>46</b>설계 결정 (C06)</div>
-<div><b>3</b>미해결 P0</div><div><b>23</b>미해결 위험·부채</div><div><b>12/18</b>자동 Quality Gate</div><div><b>15/20</b>Phase 0 DoD Pass</div>
+<div><b>3</b>미해결 P0</div><div><b>22</b>미해결 위험·부채</div><div><b>12/18</b>자동 Quality Gate</div><div><b>15/20</b>Phase 0 DoD Pass</div>
 </div><p class="note">숫자는 레지스트리에서 계산합니다. 테스트 통과율 같은 지표는 분모가 레지스트리에 없어 표시하지 않습니다.</p>
 </section>
 <section id="s-governance"><h2>2. Engineering Governance · 정책</h2>
@@ -373,7 +373,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <tr id="RSK-04" data-status="Open"><td><a href="#RSK-04">RSK-04</a></td><td>AI API 접근 권한 관리 불일치 — 번역·역번역은 공용 통과 문구 (SEC-04)</td><td>P1</td><td>Open</td><td><a href="#MOD-15">MOD-15</a></td><td><a href="#TD-14">TD-14</a></td><td>심층분석 §7.2 SEC-04</td></tr>
 <tr id="RSK-05" data-status="Open"><td><a href="#RSK-05">RSK-05</a></td><td>외부 웹 자료 수집 SSRF 방어 보강 필요 (SEC-05)</td><td>P1</td><td>Open</td><td><a href="#MOD-16">MOD-16</a></td><td><a href="#TD-15">TD-15</a></td><td>심층분석 §7.2 SEC-05</td></tr>
 <tr id="RSK-06" data-status="In Progress"><td><a href="#RSK-06">RSK-06</a></td><td>교육 승인·감사 기록 관리 부족 — audit 테이블 미사용 (SEC-06)</td><td>P1</td><td>In Progress</td><td><a href="#MOD-13">MOD-13</a><br><a href="#MOD-19">MOD-19</a></td><td><a href="#TD-16">TD-16</a></td><td>심층분석 §7.2 SEC-06</td></tr>
-<tr id="RSK-07" data-status="Open"><td><a href="#RSK-07">RSK-07</a></td><td>위험 신고 상태·생성 시각을 클라이언트가 정함 (SEC-07)</td><td>P1</td><td>Open</td><td><a href="#MOD-17">MOD-17</a></td><td></td><td>심층분석 §7.2 SEC-07</td></tr>
+<tr id="RSK-07" data-status="Resolved"><td><a href="#RSK-07">RSK-07</a></td><td>위험 신고 상태·생성 시각을 클라이언트가 정함 (SEC-07)</td><td>P1</td><td>Resolved</td><td><a href="#MOD-17">MOD-17</a></td><td></td><td>심층분석 §7.2 SEC-07</td></tr>
 </tbody></table><p>규칙: <a href="#POL-08">POL-08</a> 보안 · <a href="#POL-09">POL-09</a> 안전.</p>
 </section>
 <section id="s-change"><h2>19. Change Management · 변경 관리</h2>
@@ -430,7 +430,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <tr id="PH-9" data-status="Planned"><td><a href="#PH-9">PH-9</a></td><td>Production Readiness</td><td>10~12</td><td>⑥ 제한된 사업장 PoC</td><td>감사 로그·모니터링 갖추고 사업장 1곳 PoC</td><td><a href="#PH-7">PH-7</a></td><td>PoC 보고</td><td><a href="#TD-16">TD-16</a><br><a href="#TD-21">TD-21</a></td><td>Planned</td></tr>
 </tbody></table><h3>실행 순서 (Step 6 승인 2026-12-15)</h3><table><thead><tr><th>ID</th><th>묶음</th><th>항목</th><th>브랜치</th><th>위험도</th><th>선행</th><th>완료 기준</th><th>상태</th></tr></thead><tbody>
 <tr id="A1" data-status="Done"><td>A1</td><td>A</td><td><a href="#TD-23">TD-23</a> 전체 실행 때 test-api-auth 가끔 실패</td><td>fix/td23-flaky-auth-test</td><td>2</td><td>-</td><td>전체 실행 10회 연속 통과</td><td>Done</td></tr>
-<tr id="A2" data-status="Planned"><td>A2</td><td>A</td><td><a href="#RSK-07">RSK-07</a> 위험 신고 상태·시각을 서버가 정함</td><td>fix/rsk07-report-server-stamp</td><td>3</td><td>-</td><td>기기가 보낸 status·createdAt 무시 테스트</td><td>Planned</td></tr>
+<tr id="A2" data-status="Done"><td>A2</td><td>A</td><td><a href="#RSK-07">RSK-07</a> 위험 신고 상태·시각을 서버가 정함</td><td>fix/rsk07-report-server-stamp</td><td>3</td><td>-</td><td>기기가 보낸 status·createdAt 무시 테스트</td><td>Done</td></tr>
 <tr id="A3" data-status="Planned"><td>A3</td><td>A</td><td><a href="#TD-14">TD-14</a> AI API 계정 로그인 기반 (공용 통과 문구 제거)</td><td>fix/td14-ai-auth</td><td>4</td><td>-</td><td>비로그인 번역 요청 401, 노동자 화면 번역 유지</td><td>Planned</td></tr>
 <tr id="A4" data-status="Planned"><td>A4</td><td>A</td><td><a href="#TD-15">TD-15</a> 외부 URL 수집 SSRF 방어</td><td>fix/td15-ssrf</td><td>4</td><td>-</td><td>사설 IP·localhost·리디렉트 우회 거부 테스트</td><td>Planned</td></tr>
 <tr id="A5" data-status="Planned"><td>A5</td><td>A</td><td>Step 5 점검 잔여 7건 (<a href="#IF-01">IF-01</a>·A02·AGENTS.md 스킬 경로·함수 12개 정책·언어 목록·stale/evidence 검사·<a href="#POL-12">POL-12-R2</a>↔<a href="#SK-01">SK-01</a>)</td><td>chore/governance-leftovers</td><td>2</td><td>-</td><td>check 0 오류, 지적 7건 닫힘</td><td>Planned</td></tr>
