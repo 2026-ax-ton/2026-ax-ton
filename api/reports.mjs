@@ -11,6 +11,12 @@
    ★ 재전송(끊김 뒤 다시 보내기)으로 같은 신고가 두 번 쌓이지 않게,
      기기가 보낸 id(`data.id`)로 사업장 안에서 먼저 찾아본다 — 있으면 그대로 돌려준다.
 
+   ★ 상태·시각은 서버가 정한다 (2026-12-15, 심층분석 SEC-07 · RSK-07).
+     새 신고는 언제나 `received` — 「긴급」「조치 완료」는 담당자만(PATCH) 붙인다.
+     `createdAt` 은 끊겼다 나중에 올라온 신고의 실제 신고 시각이라 기기 값을 받되,
+     날짜가 아니거나 서버 시각보다 뒤면 서버 시각으로 바꾼다 (D-058 learnedAt 과 같은 규칙).
+     서버가 받은 시각은 표의 `created_at` 열(기본값 now())에 따로 남는다.
+
    근거: A02 §14.3·§14.4·§14.6 · 제품 원칙(익명 신고) */
 
 import { json, fail, log, guardBasic, parseJson } from './_shared.mjs';
@@ -26,8 +32,14 @@ function clip(v, max) {
   return typeof v === 'string' ? v.slice(0, max) : '';
 }
 
+/** 기기가 보낸 신고 시각 — 날짜가 아니거나 미래면 서버 시각 */
+function reportedAt(v, now) {
+  const t = typeof v === 'string' ? Date.parse(v) : NaN;
+  return Number.isFinite(t) && t <= Date.parse(now) ? new Date(t).toISOString() : now;
+}
+
 /** 들어온 것 중 **우리가 정한 필드만** 남긴다. 그 밖의 것(계정 값이 섞여 와도)은 버린다. */
-function cleanReport(data) {
+function cleanReport(data, now = new Date().toISOString()) {
   const out = {
     ticket: clip(data.ticket, 40),
     processId: clip(data.processId, 80),
@@ -35,8 +47,8 @@ function cleanReport(data) {
     hazard: clip(data.hazard, 40),
     memo: clip(data.memo, MAX_FIELD),
     memoFromVoice: !!data.memoFromVoice,
-    status: STATUSES.indexOf(data.status) !== -1 ? data.status : 'received',
-    createdAt: typeof data.createdAt === 'string' ? data.createdAt : new Date().toISOString(),
+    status: 'received',                       // ★ 기기가 urgent·resolved 를 보내도 안 먹는다
+    createdAt: reportedAt(data.createdAt, now),
   };
   const clientId = clip(data.id, 60);
   if (clientId) out.id = clientId;

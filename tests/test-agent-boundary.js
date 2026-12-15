@@ -409,6 +409,12 @@ const phrase = { id: 'p-1', ko: KO, translations: {} };
     });
   };
 
+  /* ★ 시간을 재는 부분은 이 파일의 동기 준비(jsdom 창 수십 개)가 다 끝난 뒤에 돌린다.
+     먼저 출발시키면 뒤 묶음이 창을 만드는 동안 이벤트 루프가 막혀 0·400·800ms 타이머가
+     한꺼번에 터지고, 간격이 짧게 재진다 (2026-12-07 새 clone 에서 632ms 로 실패 — 부하에 따라 흔들림). */
+  const t3 = open();
+  fake(t3, pair('x', '롤러에 손을 넣지 마십시오.'));
+  pending.push(new Promise((r) => setTimeout(r, 0)).then(() => Promise.all([
   t2.win.Agent.run(phrase, ['km', 'vi', 'ne', 'th']).then(() => {
     eq('언어 4개가 전부 출발했다', started.length, 4);
     const span = started[started.length - 1].at - started[0].at;
@@ -416,15 +422,16 @@ const phrase = { id: 'p-1', ko: KO, translations: {} };
       span >= t2.win.Agent.STAGGER_MS * 2, span + 'ms');
     ok('그래도 전체는 몇 초 안에 끝난다 (줄 세우는 것이 아니다)',
       span < t2.win.Agent.STAGGER_MS * 6, span + 'ms');
-  });
+  }),
 
   /* 한 언어만 돌릴 때는 기다리지 않는다 */
-  const t3 = open();
-  fake(t3, pair('x', '롤러에 손을 넣지 마십시오.'));
-  const before = Date.now();
-  t3.win.Agent.runLang(phrase, 'km').then(() => {
-    ok('한 언어는 곧바로 출발한다', Date.now() - before < t3.win.Agent.STAGGER_MS);
-  });
+  (function () {
+    const before = Date.now();
+    return t3.win.Agent.runLang(phrase, 'km').then(() => {
+      ok('한 언어는 곧바로 출발한다', Date.now() - before < t3.win.Agent.STAGGER_MS);
+    });
+  })(),
+  ])));
 }
 
 /* =================================================================
