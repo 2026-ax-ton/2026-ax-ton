@@ -230,7 +230,10 @@ ok('인덱스도 if not exists 로 만든다',
   eq('salt 는 16바이트(hex 32자)다', a.salt.length, 32);
   ok('★ 같은 비밀번호라도 계정마다 salt 가 다르다', a.salt !== b.salt);
   ok('★ 같은 비밀번호라도 저장되는 해시가 다르다', a.hash !== b.hash);
-  ok('해시에 비밀번호 원문이 들어 있지 않다', a.hash.indexOf('1234') === -1);
+  /* 16진수에 없는 글자로 본다 — '1234' 는 무작위 해시에 우연히 들어 있을 수 있다 (TD-23) */
+  const PW_PLAIN = '원문-비번';
+  const c = seedMod.hashPassword(PW_PLAIN);
+  ok('해시에 비밀번호 원문이 들어 있지 않다', (c.hash + c.salt).indexOf(PW_PLAIN) === -1);
 
   const insert = /insert into accounts[\s\S]*?on conflict/.exec(seedSrc)[0];
   ok('★ 계정을 넣을 때 비밀번호 원문(a.pw)을 넣지 않는다',

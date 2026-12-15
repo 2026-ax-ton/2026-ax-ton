@@ -16,7 +16,7 @@
     { "id": "PH-9", "name": "Production Readiness", "weeks": "10~12", "deepStage": "⑥ 제한된 사업장 PoC", "purpose": "감사 로그·모니터링 갖추고 사업장 1곳 PoC", "prerequisites": "PH-7", "scope": "TD-16·TD-21", "deliverables": "PoC 결과, 운영 체크리스트", "risks": "현장 섭외", "verification": "PoC 측정 지표", "exit": "PoC 보고", "approval": "yesol + 팀", "status": "Planned", "tasks": ["TD-16", "TD-21"] }
   ],
   "plan": [
-    { "id": "A1", "group": "A", "item": "TD-23 전체 실행 때 test-api-auth 가끔 실패", "branch": "fix/td23-flaky-auth-test", "level": 2, "after": "-", "exit": "전체 실행 10회 연속 통과", "status": "Planned" },
+    { "id": "A1", "group": "A", "item": "TD-23 전체 실행 때 test-api-auth 가끔 실패", "branch": "fix/td23-flaky-auth-test", "level": 2, "after": "-", "exit": "전체 실행 10회 연속 통과", "status": "Done" },
     { "id": "A2", "group": "A", "item": "RSK-07 위험 신고 상태·시각을 서버가 정함", "branch": "fix/rsk07-report-server-stamp", "level": 3, "after": "-", "exit": "기기가 보낸 status·createdAt 무시 테스트", "status": "Planned" },
     { "id": "A3", "group": "A", "item": "TD-14 AI API 계정 로그인 기반 (공용 통과 문구 제거)", "branch": "fix/td14-ai-auth", "level": 4, "after": "-", "exit": "비로그인 번역 요청 401, 노동자 화면 번역 유지", "status": "Planned" },
     { "id": "A4", "group": "A", "item": "TD-15 외부 URL 수집 SSRF 방어", "branch": "fix/td15-ssrf", "level": 4, "after": "-", "exit": "사설 IP·localhost·리디렉트 우회 거부 테스트", "status": "Planned" },
