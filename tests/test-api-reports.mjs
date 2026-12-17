@@ -228,6 +228,29 @@ console.log = () => {};
   eq('다른 출처는 403', other.status, 403);
 }
 
+/* ===================================================================
+   8. ★ 상태·시각은 서버가 정한다 (RSK-07, 심층분석 SEC-07)
+   =================================================================== */
+{
+  const before = Date.now();
+  const sent = await send({ id: 'cl-urgent', hazard: 'cut', status: 'resolved', createdAt: '2099-01-01T00:00:00.000Z' }, W07);
+  eq('보내면 200', sent.status, 200);
+  const stored = fake.rows.find((r) => r.id === sent.data.id).data;
+  eq('★ 기기가 「조치 완료」를 보내도 새 신고는 접수', stored.status, 'received');
+  const at = Date.parse(stored.createdAt);
+  ok('★ 미래 시각은 서버 시각으로 바뀐다', at >= before && at <= Date.now(), stored.createdAt);
+
+  const s2 = await send({ id: 'cl-urgent2', hazard: 'cut', status: 'urgent' }, W07);
+  eq('★ 기기가 「긴급」을 보내도 접수', fake.rows.find((r) => r.id === s2.data.id).data.status, 'received');
+
+  const s3 = await send({ id: 'cl-bad-date', hazard: 'cut', createdAt: '어제쯤' }, W07);
+  ok('날짜가 아니면 서버 시각', Number.isFinite(Date.parse(fake.rows.find((r) => r.id === s3.data.id).data.createdAt)));
+
+  const s4 = await send({ id: 'cl-offline', hazard: 'cut', createdAt: '2026-11-01T09:30:00.000Z' }, W07);
+  eq('끊겼다 나중에 올라온 신고는 실제 신고 시각을 지킨다',
+    fake.rows.find((r) => r.id === s4.data.id).data.createdAt, '2026-11-01T09:30:00.000Z');
+}
+
 db.setSqlForTest(null);
 console.log = realLog;
 report('/api/reports — 익명 신고 (T13)');
