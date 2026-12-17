@@ -56,22 +56,15 @@ var Agent = (function () {
      기다리는 것이 아니라 출발만 어긋나게 하는 것이라, 전체 시간은
      마지막 언어의 지연(약 1.6초)만큼만 늘어난다. */
   var STAGGER_MS = 400;
-  var PASS_KEY = 'safety.agentPass';
 
-  /* ── 운영자 통과 문구 (A02 §5.6 2층) ───────────────────────────────
-     sessionStorage 다 — 탭을 닫으면 사라진다. localStorage 가 아니므로
-     Store 를 거치지 않는다 (Store 는 남겨야 할 10칸의 통로다).
-     이 값은 남기면 안 되는 쪽이다. */
+  /* ── 누가 부르나 (TD-14, 2026-12-17) ────────────────────────────────
+     예전에는 운영자 통과 문구(공용 비밀 한 줄)를 sessionStorage 에 들고 다녔다.
+     지금은 로그인 토큰(Auth.token)을 보내고, 서버가 운영자 계정인지 본다.
+     제출본(file://)은 우리 서버가 없어 토큰도 없다 — 거기서는 막지 않는다. */
 
-  function getPass() {
-    try { return sessionStorage.getItem(PASS_KEY) || ''; } catch (e) { return ''; }
+  function needsLogin() {
+    return typeof Auth !== 'undefined' && Auth.canServer() && !Auth.token();
   }
-
-  function setPass(v) {
-    try { sessionStorage.setItem(PASS_KEY, String(v || '')); } catch (e) { /* 막혀 있으면 그냥 못 쓴다 */ }
-  }
-
-  function hasPass() { return !!getPass(); }
 
   /* ── 번역할 언어 (한국어는 뺀다) ──────────────────────────────────── */
 
@@ -100,7 +93,7 @@ var Agent = (function () {
       return '인터넷 없이 도는 파일(제출본)에서는 AI 를 부르지 않습니다. 직접 입력하실 수 있습니다.';
     }
     if (offline()) return '인터넷이 끊겨 있습니다. 직접 입력하실 수 있습니다.';
-    if (!hasPass()) return '운영자 통과 문구를 입력하세요.';
+    if (needsLogin()) return '로그인이 끊겼습니다. 다시 로그인하면 AI 번역을 받을 수 있습니다. 직접 입력하실 수 있습니다.';
     return '';
   }
 
@@ -115,7 +108,7 @@ var Agent = (function () {
   function call(path, body) {
     return Net.post(path, body, {
       timeoutMs: CALL_TIMEOUT_MS,
-      headers: { 'X-Agent-Pass': getPass() }
+      token: typeof Auth !== 'undefined' ? Auth.token() : ''
     }).then(function (r) {
       // 끊김·시간 초과 — 둘 다 손 입력으로 돌아간다
       if (r.failed) {
@@ -285,7 +278,7 @@ var Agent = (function () {
 
     var blocked = blockedReason();
     if (blocked) {
-      var code = offline() ? 'offline' : 'pass_required';
+      var code = offline() ? 'offline' : 'login_required';
       return Promise.resolve({
         results: todo.map(function (l) { return fail(l, code, blocked, 0); }),
         skipped: skipped
@@ -345,9 +338,6 @@ var Agent = (function () {
     langCodes: langCodes,
     isReviewed: isReviewed,
     blockedReason: blockedReason,
-    getPass: getPass,
-    setPass: setPass,
-    hasPass: hasPass,
     apiUrl: apiUrl,
     newBudget: newBudget,
     MAX_RETRY: MAX_RETRY,

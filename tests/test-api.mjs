@@ -11,10 +11,26 @@ const { ok, eq, report, ROOT } = require('./harness');
 const translate = await import('../api/translate.mjs');
 const backtranslate = await import('../api/backtranslate.mjs');
 const shared = await import('../api/_shared.mjs');
+const db = await import('../api/_db.mjs');
+const { tokenHash } = await import('../api/_auth.mjs');
 
 const ORIGIN = 'https://2026-ax-ton.vercel.app';
-/* 통과 문구는 HTTP 헤더로 간다 → ASCII 만 쓸 수 있다 (A02 §5.6) */
-const PASS = 'agent-pass-2026';
+/* 🆕 2026-12-17 (TD-14) 통과 문구 대신 로그인 토큰 — 운영자 계정만 부른다.
+   가짜 sql 이 토큰 지문으로 세션을 찾아 준다 (실제 DB 를 부르지 않는다) */
+const TOKEN = 'tok-operator';
+const ACCOUNTS = {
+  [tokenHash('tok-operator')]: { id: 'a4', role: 'operator', user_id: 'oper@safety.kr', workplace_id: null },
+  [tokenHash('tok-admin')]: { id: 'a1', role: 'admin', user_id: 'kim@daesung.co.kr', workplace_id: 'w1' },
+  [tokenHash('tok-worker')]: { id: 'a2', role: 'worker', user_id: 'W-4821-07', workplace_id: 'w1' },
+};
+const sqlCalls = [];
+function fakeSql(strings, ...vals) {
+  const q = strings.join('?');
+  sqlCalls.push(q);
+  if (/from sessions/.test(q)) return Promise.resolve(ACCOUNTS[vals[0]] ? [ACCOUNTS[vals[0]]] : []);
+  return Promise.resolve([]);
+}
+db.setSqlForTest(fakeSql);
 const KEY = 'AIzaSyFAKE0000000000테스트용가짜키';
 
 /* ── 환경과 가짜 fetch ─────────────────────────────────────────────── */
@@ -27,7 +43,6 @@ function setEnv(extra) {
     VERCEL_BRANCH_URL: '',                 // 브랜치 주소
     VERCEL_PROJECT_PRODUCTION_URL: '',     // 운영 주소
     ALLOW_FILE_ORIGIN: '0',
-    AGENT_PASS: PASS,
     GEMINI_API_KEY: KEY,
     AI_MODEL_TRANSLATE: 'gemini-3.1-flash-lite',
     AI_MODEL_BACK: 'gemini-3.8-flash',
@@ -77,10 +92,10 @@ function req(path, opts) {
   const o = opts || {};
   const method = o.method || 'POST';
   const origin = 'origin' in o ? o.origin : ORIGIN;
-  const pass = 'pass' in o ? o.pass : PASS;
+  const token = 'token' in o ? o.token : TOKEN;
   const headers = {};
   if (origin !== null) headers.origin = origin;
-  if (pass !== null) headers['x-agent-pass'] = pass;
+  if (token !== null) headers.authorization = 'Bearer ' + token;
   if (o.body !== undefined) headers['content-type'] = 'application/json';
   return new Request('https://2026-ax-ton.vercel.app' + path, {
     method,
@@ -172,7 +187,7 @@ console.log = function () { logs.push([].slice.call(arguments).join(' ')); };
   const nullOn = await translate.handle(req('/api/translate', { origin: 'null', body: okBody }));
   eq('허용을 켜면 null 출처가 통과', nullOn.status, 200);
   eq('CORS 허용 출처가 null', nullOn.headers.get('access-control-allow-origin'), 'null');
-  eq('CORS 허용 헤더에 X-Agent-Pass · Authorization', nullOn.headers.get('access-control-allow-headers'), 'Content-Type, X-Agent-Pass, Authorization');
+  eq('CORS 허용 헤더는 Content-Type · Authorization (통과 문구 헤더 없음)', nullOn.headers.get('access-control-allow-headers'), 'Content-Type, Authorization');
   eq('CORS 허용 메서드', nullOn.headers.get('access-control-allow-methods'), 'GET, POST, PUT, OPTIONS');
   eq('Vary: Origin', nullOn.headers.get('vary'), 'Origin');
 }
@@ -183,7 +198,7 @@ console.log = function () { logs.push([].slice.call(arguments).join(' ')); };
 {
   setEnv({ ALLOW_FILE_ORIGIN: '1' });
   calls.length = 0;
-  const pre = await translate.handle(req('/api/translate', { method: 'OPTIONS', origin: 'null', pass: null }));
+  const pre = await translate.handle(req('/api/translate', { method: 'OPTIONS', origin: 'null', token: null }));
   eq('OPTIONS 는 204', pre.status, 204);
   eq('OPTIONS 에도 CORS 헤더', pre.headers.get('access-control-allow-origin'), 'null');
   eq('OPTIONS 는 모델을 부르지 않는다', calls.length, 0);
@@ -193,28 +208,50 @@ console.log = function () { logs.push([].slice.call(arguments).join(' ')); };
 }
 
 /* =================================================================
-   4. 통과 문구 — STC-E19-005
+   4. 누가 부르나 — 운영자 로그인만 (STC-E19-005 · 🆕 2026-12-17 TD-14 · SEC-04)
    ================================================================= */
 {
   setEnv();
-  const none = await translate.handle(req('/api/translate', { pass: null, body: okBody }));
-  eq('통과 문구가 없으면 401', none.status, 401);
-  eq('error 코드가 pass_required', (await read(none)).error, 'pass_required');
+  for (const [name, mod] of [['translate', translate], ['backtranslate', backtranslate]]) {
+    const body = name === 'translate' ? okBody : { text: 'កុំដាក់ដៃ', lang: 'km' };
+    calls.length = 0;
+    const none = await mod.handle(req('/api/' + name, { token: null, body }));
+    eq(name + ': 로그인 없이 부르면 401', none.status, 401);
+    eq(name + ': error 코드가 unauthorized', (await read(none)).error, 'unauthorized');
 
-  const wrong = await translate.handle(req('/api/translate', { pass: 'wrong-pass', body: okBody }));
-  eq('통과 문구가 틀리면 401', wrong.status, 401);
+    const stale = await mod.handle(req('/api/' + name, { token: 'tok-expired', body }));
+    eq(name + ': 모르는·만료된 토큰도 401', stale.status, 401);
 
-  /* 서버에 문구가 없는 것은 사람이 틀린 것이 아니라 설정이 덜 된 것이다 */
-  setEnv({ AGENT_PASS: '' });
-  const unset = await translate.handle(req('/api/translate', { pass: 'anything', body: okBody }));
-  eq('★ 서버에 문구가 없으면 401 이 아니라 500 config', unset.status, 500);
+    const admin = await mod.handle(req('/api/' + name, { token: 'tok-admin', body }));
+    eq(name + ': 담당자 계정은 403 (운영자 화면 기능)', admin.status, 403);
+    const worker = await mod.handle(req('/api/' + name, { token: 'tok-worker', body }));
+    eq(name + ': 노동자 계정은 403', worker.status, 403);
+    eq(name + ': ★ 막힌 요청은 모델을 부르지 않는다', calls.length, 0);
+
+    /* ★ 옛 통과 문구 헤더는 이제 아무것도 열지 못한다 */
+    process.env.AGENT_PASS = 'old-pass';
+    const old = await mod.handle(new Request('https://2026-ax-ton.vercel.app/api/' + name, {
+      method: 'POST', headers: { origin: ORIGIN, 'x-agent-pass': 'old-pass', 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }));
+    eq(name + ': ★ 옛 통과 문구(X-Agent-Pass)로는 못 연다', old.status, 401);
+    delete process.env.AGENT_PASS;
+  }
+
+  /* DB 주소가 없는 것은 사람이 틀린 것이 아니라 설정이 덜 된 것이다 */
+  db.setSqlForTest(null);
+  const savedUrl = { a: process.env.DATABASE_URL, b: process.env.SAFETY_DATABASE_URL };
+  delete process.env.DATABASE_URL; delete process.env.SAFETY_DATABASE_URL;
+  const unset = await translate.handle(req('/api/translate', { body: okBody }));
+  eq('★ DB 설정이 없으면 401 이 아니라 500 config', unset.status, 500);
   eq('error 코드가 config', (await read(unset)).error, 'config');
+  if (savedUrl.a !== undefined) process.env.DATABASE_URL = savedUrl.a;
+  if (savedUrl.b !== undefined) process.env.SAFETY_DATABASE_URL = savedUrl.b;
+  db.setSqlForTest(fakeSql);
 
-  /* Vercel 환경변수 칸에 줄바꿈·공백이 섞여도 통과해야 한다 */
-  setEnv({ AGENT_PASS: PASS + '\n  ' });
   fakeReply('កុំដាក់ដៃ');
-  const padded = await translate.handle(req('/api/translate', { body: okBody }));
-  eq('서버 쪽 문구의 앞뒤 공백은 무시한다', padded.status, 200);
+  const okRes = await translate.handle(req('/api/translate', { body: okBody }));
+  eq('운영자 토큰이면 200', okRes.status, 200);
 }
 
 /* =================================================================

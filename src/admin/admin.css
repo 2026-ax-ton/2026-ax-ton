@@ -785,11 +785,6 @@ table.data .chips .badge { font-size: .68em; }
      읽힌다 — 흑백으로 인쇄해도 무엇이 막혔는지 알 수 있어야 한다.
    =================================================================== */
 
-.ai-pass {
-  max-width: 28rem;
-  margin-bottom: var(--gap);
-}
-
 .ai-panel {
   border: 1px solid var(--line);
   border-radius: 8px;

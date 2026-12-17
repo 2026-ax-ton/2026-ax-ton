@@ -11,9 +11,10 @@
 
 import {
   LANG_NAMES, MAX_TEXT,
-  guard, parseJson, isAllowedLang, readConfig, takeDailyCall,
+  guardBasic, parseJson, isAllowedLang, readConfig, takeDailyCall,
   callModel, json, fail, log, modelFail,
 } from './_shared.mjs';
+import { getSql, requireOperator, withDb } from './_db.mjs';
 
 export const config = { maxDuration: 30 }; // A02 §5.2
 
@@ -26,11 +27,18 @@ export function systemText(langName) {
     + '부정은 부정으로, 긍정은 긍정으로 옮긴다. 한국어 문장 하나만 출력한다.';
 }
 
-export async function handle(request) {
+async function run(request) {
   const started = Date.now();
-  const g = await guard(request);
+  const g = await guardBasic(request);
   if (g.done) return g.done;
   const { cors, text: raw } = g;
+
+  /* ★ 누가 부르는지는 로그인 토큰으로만 안다 — 운영자 계정만 (TD-14 · SEC-04, 2026-12-17).
+     예전의 공용 통과 문구는 아는 사람 누구나 쓸 수 있었고, 누가 썼는지도 남지 않았다 */
+  const sql = await getSql();
+  if (!sql) return fail(500, 'config', '서버 설정 오류입니다.', cors);
+  const who = await requireOperator(sql, request, cors);
+  if (who.done) return who.done;
 
   const body = parseJson(raw);
   const text = body && typeof body.text === 'string' ? body.text.trim() : '';
@@ -69,6 +77,8 @@ export async function handle(request) {
 
    POST 밖의 메서드도 받아서 우리 405 JSON 을 돌려준다 — 플랫폼이 내는 405 에는
    `{error:'method'}` 가 없다 (A02 §5.2). */
+export const handle = withDb('backtranslate', run);
+
 export const GET = handle;
 export const POST = handle;
 export const PUT = handle;

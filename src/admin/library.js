@@ -1194,7 +1194,8 @@
       var kind = Store.equipmentKind(kindSel.value);
       var codes = UI.checkedValues('draft-hazard', box);
       if (!kind || !codes.length) { status.textContent = '설비 종류와 위험유형을 하나 이상 고르세요.'; return; }
-      if (!Agent.hasPass()) { status.textContent = '아래 운영자 통과 문구를 먼저 넣어 주세요.'; return; }
+      var blocked = Agent.blockedReason();
+      if (blocked) { status.textContent = blocked; return; }
       var hazards = codes.map(function (c) { return { code: c, label: Store.hazard(c).label }; });
       var existing = Store.phrasesFor(kind.id, phrases()).map(function (p) { return p.ko; }).slice(0, 20);
       btn.disabled = true;
@@ -1215,17 +1216,6 @@
         btn.disabled = false;
         status.textContent = (err && err.message) || 'AI 가 답하지 못했습니다.';
       });
-    });
-  })();
-
-  /* 운영자 통과 문구 — 이 탭에서만 기억한다. 저장하지 않는다 (A02 §5.6).
-     ★ 값을 화면에 되비추지 않는다. 입력 칸에만 머문다. */
-  (function () {
-    var box = $('ai-pass');
-    if (!box) return;
-    box.addEventListener('input', function () {
-      Agent.setPass(box.value.trim());
-      render();                 // 버튼과 이유 줄을 다시 그린다
     });
   })();
 
