@@ -123,8 +123,13 @@ ok('인덱스도 if not exists 로 만든다',
   ok('Blob 도 버전을 고정한다', /^\d+\.\d+\.\d+$/.test(pkg.dependencies['@vercel/blob']), pkg.dependencies['@vercel/blob']);
   ok('★ Blob 라이브러리는 부를 때만 불러온다 (검사는 npm install 없이 돈다)',
     !/^import .*@vercel\/blob/m.test(fs.readFileSync(path.join(ROOT, 'api/scans.mjs'), 'utf8')));
-  eq('개발용 의존성은 두지 않는다 (jsdom 은 저장소 밖)',
-    Object.keys(pkg.devDependencies || {}).length, 0);
+  /* 2026-12-07 (C06 D-057, 심층분석 T07) — 새 환경에서 `npm ci && npm test` 로 재현되게 jsdom 을 개발용 의존성으로 들였다.
+     검사 도구 하나뿐이고 버전을 고정한다. 브라우저 src/ 와 서버 api/ 는 jsdom 을 부르지 않는다. */
+  eq('★ 개발용 의존성은 jsdom 하나뿐이다 (D-057)', Object.keys(pkg.devDependencies || {}).join(','), 'jsdom');
+  ok('jsdom 도 버전을 고정한다', /^\d+\.\d+\.\d+$/.test((pkg.devDependencies || {}).jsdom || ''), (pkg.devDependencies || {}).jsdom);
+  ok('★ api/ 와 src/ 는 jsdom 을 부르지 않는다',
+    ['api', 'src'].every((d) => fs.readdirSync(path.join(ROOT, d), { recursive: true }).filter((f) => /\.m?js$/.test(f))
+      .every((f) => !/require\(['"]jsdom|from ['"]jsdom/.test(fs.readFileSync(path.join(ROOT, d, f), 'utf8')))));
 
   /* ★ 함정 — 루트에 "type": "module" 을 넣으면 tests/*.js(CommonJS)가 전부 깨진다.
      서버 함수는 .mjs 확장자로 이미 구분돼 있어서 필요가 없다. */
@@ -225,7 +230,10 @@ ok('인덱스도 if not exists 로 만든다',
   eq('salt 는 16바이트(hex 32자)다', a.salt.length, 32);
   ok('★ 같은 비밀번호라도 계정마다 salt 가 다르다', a.salt !== b.salt);
   ok('★ 같은 비밀번호라도 저장되는 해시가 다르다', a.hash !== b.hash);
-  ok('해시에 비밀번호 원문이 들어 있지 않다', a.hash.indexOf('1234') === -1);
+  /* 16진수에 없는 글자로 본다 — '1234' 는 무작위 해시에 우연히 들어 있을 수 있다 (TD-23) */
+  const PW_PLAIN = '원문-비번';
+  const c = seedMod.hashPassword(PW_PLAIN);
+  ok('해시에 비밀번호 원문이 들어 있지 않다', (c.hash + c.salt).indexOf(PW_PLAIN) === -1);
 
   const insert = /insert into accounts[\s\S]*?on conflict/.exec(seedSrc)[0];
   ok('★ 계정을 넣을 때 비밀번호 원문(a.pw)을 넣지 않는다',
