@@ -1,0 +1,36 @@
+{
+  "$comment": "International Standards·Compliance Registry (마스터 프롬프트 §19). level 은 내부 관리 수준 L0 Not Assessed · L1 Identified · L2 Specified · L3 Implemented · L4 Verified · L5 Sustained — 인증 등급이 아니다 (POL-11). 표준 원문을 확인하지 않았으므로 판(edition)·조항은 전부 'Verification Required'. 준수를 주장하지 않는다.",
+  "version": "1.0.0",
+  "updated": "2026-12-07",
+  "items": [
+    { "id": "STD-01", "name": "ISO/IEC/IEEE 12207", "area": "Software Lifecycle", "applicability": "참고 — engineering/lifecycle.json 구성 근거", "edition": "Verification Required", "level": "L1", "kind": "process" },
+    { "id": "STD-02", "name": "ISO/IEC/IEEE 15288", "area": "System Lifecycle", "applicability": "낮음 — 소프트웨어 단독 제품", "edition": "Verification Required", "level": "L0", "kind": "process" },
+    { "id": "STD-03", "name": "ISO/IEC/IEEE 29148", "area": "Requirements Engineering", "applicability": "참고 — D04 스토리·수용 기준", "edition": "Verification Required", "level": "L1", "kind": "process" },
+    { "id": "STD-04", "name": "ISO/IEC/IEEE 42010", "area": "Architecture Description", "applicability": "참고 — A02·D03", "edition": "Verification Required", "level": "L1", "kind": "process" },
+    { "id": "STD-05", "name": "ISO/IEC/IEEE 15289", "area": "Lifecycle Documentation", "applicability": "참고 — C03 문서 체계", "edition": "Verification Required", "level": "L1", "kind": "process" },
+    { "id": "STD-06", "name": "ISO/IEC 25010", "area": "Software Product Quality", "applicability": "높음 — 비기능 요구 분류", "edition": "Verification Required", "level": "L1", "kind": "product" },
+    { "id": "STD-07", "name": "ISO/IEC/IEEE 29119", "area": "Software Testing", "applicability": "참고 — D07 시험결과", "edition": "Verification Required", "level": "L1", "kind": "process" },
+    { "id": "STD-08", "name": "ISO 9001", "area": "Quality Management", "applicability": "조직 인증 — 제품 기술 요구 아님", "edition": "Verification Required", "level": "L0", "kind": "organization" },
+    { "id": "STD-09", "name": "ISO 45001", "area": "Occupational Health and Safety Management", "applicability": "고객 사업장의 경영시스템 — 제품은 교육 기록 제공으로 지원만 가능", "edition": "Verification Required", "level": "L1", "kind": "organization" },
+    { "id": "STD-10", "name": "ISO 31000", "area": "Risk Management", "applicability": "참고 — risks.json", "edition": "Verification Required", "level": "L1", "kind": "process" },
+    { "id": "STD-11", "name": "ISO/IEC 27001", "area": "Information Security", "applicability": "조직 인증 — 보안 통제는 제품에 일부 반영", "edition": "Verification Required", "level": "L1", "kind": "organization" },
+    { "id": "STD-12", "name": "ISO/IEC 27701", "area": "Privacy Information Management", "applicability": "중간 — 노동자 개인정보", "edition": "Verification Required", "level": "L1", "kind": "organization" },
+    { "id": "STD-13", "name": "ISO/IEC 42001", "area": "AI Management System", "applicability": "조직 인증 — AI 사용 정책은 POL-09 로 일부", "edition": "Verification Required", "level": "L1", "kind": "organization" },
+    { "id": "STD-14", "name": "ISO/IEC 23894", "area": "AI Risk Management", "applicability": "높음 — AI 출력 위험", "edition": "Verification Required", "level": "L1", "kind": "process" },
+    { "id": "STD-15", "name": "ISO/IEC 5338", "area": "AI System Lifecycle", "applicability": "중간", "edition": "Verification Required", "level": "L0", "kind": "process" },
+    { "id": "STD-16", "name": "ISO/IEC 25059", "area": "AI System Quality", "applicability": "중간", "edition": "Verification Required", "level": "L0", "kind": "product" },
+    { "id": "STD-17", "name": "ISO 17100", "area": "Translation Services", "applicability": "참고 — 사람 검수 번역 서비스 기준, 제품은 AI 번역 + 사람 검수", "edition": "Verification Required", "level": "L1", "kind": "process" },
+    { "id": "STD-18", "name": "ISO 18587", "area": "Machine Translation Post-editing", "applicability": "높음 — AI 번역 후 사람 검수 흐름", "edition": "Verification Required", "level": "L1", "kind": "process" },
+    { "id": "STD-19", "name": "ISO 7010", "area": "Safety Signs", "applicability": "중간 — 픽토그램", "edition": "Verification Required", "level": "L1", "kind": "product" },
+    { "id": "STD-20", "name": "ISO 3864 Series", "area": "Safety Symbols and Colours", "applicability": "중간 — 색·기호", "edition": "Verification Required", "level": "L1", "kind": "product" },
+    { "id": "STD-21", "name": "IEC 62443 Series", "area": "Industrial Cybersecurity", "applicability": "낮음 — OT 연동 없음. 연동 범위가 생기면 다시 판단", "edition": "Verification Required", "level": "L0", "kind": "product" },
+    { "id": "STD-22", "name": "WCAG", "area": "Accessibility", "applicability": "높음 — 문해력 비전제·음성 병행", "edition": "Verification Required", "level": "L1", "kind": "product" },
+
+    { "id": "CTRL-01", "name": "AI 출력은 사람 승인 전 waiting", "standards": ["STD-14", "STD-18"], "policy": "POL-09-R1", "level": "L2", "tests": ["tests/test-agent-boundary.js"] },
+    { "id": "CTRL-02", "name": "검수 완료 문구만 안전 지시로 사용", "standards": ["STD-18"], "policy": "POL-09-R2", "level": "L2", "tests": ["tests/test-library.js"] },
+    { "id": "CTRL-03", "name": "위험 신고 익명성 — 신고자 식별값 저장 금지", "standards": ["STD-12"], "policy": "POL-08", "level": "L2", "tests": ["tests/test-api-reports.mjs"] },
+    { "id": "CTRL-04", "name": "비밀값을 코드·문서에 쓰지 않음", "standards": ["STD-11"], "policy": "POL-07-R4", "level": "L2", "tests": ["tests/test-no-secrets.mjs"] },
+    { "id": "CTRL-05", "name": "색만으로 상태를 구분하지 않음 · 터치 60px · 음성 병행", "standards": ["STD-22"], "policy": "POL-03", "level": "L2", "tests": ["tests/test-icons.js", "tests/test-voice.js"] },
+    { "id": "CTRL-06", "name": "증빙에 '면책' 표현 금지", "standards": [], "policy": "POL-09-R6", "level": "L2", "tests": ["tests/test-proof.js"] }
+  ]
+}
