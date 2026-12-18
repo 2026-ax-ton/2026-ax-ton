@@ -352,11 +352,9 @@ quiz: { score: 67, passed: false, answers: [0,1,1], asked: ['q1','q2','q3'],
 ### 7.2 회귀 검사
 
 ```bash
-# 기기마다 한 번만 (저장소 밖에 깝니다 — src 는 의존성 0 을 유지)
-mkdir -p ~/jsdom-box && cd ~/jsdom-box && npm i jsdom
-
-# 돌리기
-cd <저장소> && NODE_PATH=~/jsdom-box/node_modules node tests/run-all.js
+# 2026-12-07 부터 (C06 D-057) — jsdom 은 devDependencies. src 는 여전히 의존성 0
+npm ci
+npm test
 ```
 
 > **새 PC 에서 전부 `Cannot find module 'jsdom'` 로 실패하면 고장이 아니라 도구가 없는 것입니다.**

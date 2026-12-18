@@ -20,17 +20,17 @@
 var Seed = (function () {
   'use strict';
 
-  /* 시연 계정 3개. 비밀번호는 전부 1234 — 화면에도 그대로 적어 둔다.
-     서버가 없어 어차피 평문이고, 감춘 척하는 게 더 나쁘다. */
+  /* 시연 계정. 비밀번호는 전부 1234 — 화면에도 그대로 적어 둔다 (공개 값이라 원문).
+     🆕 2026-12-07 demo: true — 배포 주소에서는 이 계정으로 들어가지 못한다 (T01 · C06 D-059) */
   var ACCOUNTS = [
-    { userId: 'W-4821-07', pw: '1234', role: 'worker',
+    { userId: 'W-4821-07', pw: '1234', demo: true, role: 'worker',
       name: '', title: '', siteName: '대성정밀', lang: 'km', processId: 'p-press' },
-    { userId: 'W-4821-11', pw: '1234', role: 'worker',
+    { userId: 'W-4821-11', pw: '1234', demo: true, role: 'worker',
       name: '', title: '', siteName: '대성정밀', lang: 'ne', processId: 'p-paint' },
     /* 베트남어 · 아직 아무것도 안 들은 사람.
        ★ '글자를 한 자도 안 읽고 끝까지' 를 확인하려면 백지에서 시작하는
          사람이 있어야 한다. 07·11 은 이미 기록이 있어서 그 확인이 안 된다. */
-    { userId: 'W-4821-03', pw: '1234', role: 'worker',
+    { userId: 'W-4821-03', pw: '1234', demo: true, role: 'worker',
       name: '', title: '', siteName: '대성정밀', lang: 'vi', processId: 'p-assembly' },
     /* 한국인 노동자.
        ★ 한국어도 노동자의 언어 중 하나다. 음성이 없을 때 한국어로 되돌리던
@@ -42,11 +42,11 @@ var Seed = (function () {
          프레스 교육의 대상 인원과 대시보드 조치 목록이 함께 바뀌어,
          이 계정과 상관없는 시연 숫자가 흔들린다. 이 계정의 용도는
          노동자 화면 확인이라 관리자 쪽에 안 나와도 된다. */
-    { userId: 'W-4821-31', pw: '1234', role: 'worker',
+    { userId: 'W-4821-31', pw: '1234', demo: true, role: 'worker',
       name: '', title: '', siteName: '대성정밀', lang: 'ko', processId: 'p-assembly' },
-    { userId: 'kim@daesung.co.kr', pw: '1234', role: 'admin',
+    { userId: 'kim@daesung.co.kr', pw: '1234', demo: true, role: 'admin',
       name: '김현수', title: '현장 관리자 · 생산팀장', siteName: '대성정밀', lang: '', processId: '' },
-    { userId: 'oper@safety.kr', pw: '1234', role: 'operator',
+    { userId: 'oper@safety.kr', pw: '1234', demo: true, role: 'operator',
       name: '이수진', title: '시스템 운영자 (내부)', siteName: '', lang: '', processId: '' }
   ];
 
