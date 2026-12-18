@@ -149,6 +149,53 @@ function fileRefs(ctx) {
   return refs;
 }
 
+/* 🆕 2026-12-18 (B1 · PH-2) — 모듈 의존을 코드에서 뽑는다. 레지스트리 dependsOn 과 같아야 한다.
+   브라우저(src/) = 다른 파일이 `var Name = ` 으로 만든 전역을 `Name.` 으로 부르면 의존.
+   서버·스크립트(.mjs) = 상대 경로 import. 주석 안의 이름은 세지 않는다.
+   ponytail: 정규식으로 본다 — 문자열 안의 'Store.' 도 센다. 틀리게 잡히면 그때 파서로 */
+function moduleFiles(ctx, m) {
+  return m.paths.flatMap((p) => {
+    const full = path.join(ctx.root, p);
+    if (!fs.existsSync(full)) return [];
+    if (fs.statSync(full).isDirectory()) return fs.readdirSync(full, { recursive: true }).map((f) => path.posix.join(p, f.replace(/\\/g, '/')));
+    return [p];
+  }).filter((f) => /\.m?js$/.test(f));
+}
+export function codeDeps(ctx) {
+  const owner = new Map();
+  for (const m of ctx.reg.modules.items) for (const f of moduleFiles(ctx, m)) owner.set(f, m.id);
+  const read = (f) => fs.readFileSync(path.join(ctx.root, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  const globals = [];
+  for (const f of owner.keys()) if (f.startsWith('src/')) for (const g of read(f).matchAll(/^var ([A-Z][A-Za-z0-9]+) = /gm)) globals.push([g[1], f]);
+  const out = new Map();
+  for (const m of ctx.reg.modules.items) {
+    const deps = new Set();
+    for (const f of moduleFiles(ctx, m)) {
+      const s = read(f);
+      if (f.startsWith('src/')) for (const [g, gf] of globals) { if (gf !== f && new RegExp('\\b' + g + '\\.').test(s)) deps.add(owner.get(gf)); }
+      else for (const im of s.matchAll(/from '(\.{1,2}\/[^']+)'/g)) {
+        const t = path.posix.normalize(path.posix.join(path.posix.dirname(f), im[1]));
+        if (owner.has(t)) deps.add(owner.get(t));
+      }
+    }
+    deps.delete(m.id);
+    out.set(m.id, [...deps].sort());
+  }
+  return out;
+}
+export function depDrift(ctx) {
+  const errors = [];
+  for (const [id, code] of codeDeps(ctx)) {
+    const reg = [...(ctx.reg.modules.items.find((m) => m.id === id).dependsOn || [])].sort();
+    if (code.join() !== reg.join()) errors.push(`${id}: dependsOn [${reg}] 인데 코드는 [${code}] (B1 · PH-2)`);
+  }
+  const owned = new Set(ctx.reg.modules.items.flatMap((m) => m.tests || []));
+  for (const t of fs.readdirSync(path.join(ctx.root, 'tests')).filter((f) => /^test-.*\.m?js$/.test(f))) {
+    if (!owned.has('tests/' + t)) errors.push(`tests/${t}: 어느 모듈의 tests 에도 없음`);
+  }
+  return errors;
+}
+
 function cycles(ctx) {
   const dep = new Map(ctx.reg.modules.items.map((m) => [m.id, m.dependsOn || []]));
   const out = [];
@@ -170,7 +217,10 @@ export function check(ctx) {
   const t = trace(ctx);
   errors.push(...t.errors);
   for (const [where, p] of fileRefs(ctx)) if (!fs.existsSync(path.join(ctx.root, p))) errors.push(`${where}: 없는 파일 — ${p}`);
-  for (const c of cycles(ctx)) errors.push(`모듈 의존 순환 — ${c}`);
+  /* 알려진 순환(modules.json knownCycles, 고칠 과제가 있는 것) 안에서 도는 것은 넘어간다 */
+  const known = (ctx.reg.modules.knownCycles || []).map((k) => new Set(k.modules));
+  for (const c of cycles(ctx)) if (!known.some((k) => c.split(' → ').every((id) => k.has(id)))) errors.push(`모듈 의존 순환 — ${c}`);
+  errors.push(...depDrift(ctx));
   const fns = apiFunctions(ctx.root);
   if (fns.length > FUNCTION_LIMIT) errors.push(`api 함수 ${fns.length}개 — 한도 ${FUNCTION_LIMIT}개 초과 (POL-12-R7 · D-044): ${fns.join(' ')}`);
   errors.push(...languageGap(fs.readFileSync(path.join(ctx.root, 'src/assets/store.js'), 'utf8'), fs.readFileSync(path.join(ctx.root, 'api/_shared.mjs'), 'utf8')));

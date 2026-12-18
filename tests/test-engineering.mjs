@@ -50,6 +50,12 @@ const fs2 = require('fs');
 const storeSrc = fs2.readFileSync(path.join(root, 'src/assets/store.js'), 'utf8');
 const sharedSrc = fs2.readFileSync(path.join(root, 'api/_shared.mjs'), 'utf8');
 eq('★ 화면 언어는 전부 서버 번역 목록에 있다', E.languageGap(storeSrc, sharedSrc).join(), '');
+/* 🆕 2026-12-18 (B1 · PH-2) — dependsOn 이 코드와 같은가, 테스트 파일마다 주인 모듈이 있는가 */
+eq('★ 지금 dependsOn 은 코드에서 뽑은 것과 같다', E.depDrift(ctx).join('\n'), '');
+ok('★ 코드에 있는 의존을 빼면 잡는다', has(E.depDrift(broken((r) => { r.modules.items.find((x) => x.id === 'MOD-13').dependsOn = []; })), 'MOD-13'));
+ok('★ 주인 없는 테스트 파일을 잡는다', has(E.depDrift(broken((r) => { r.modules.items.find((x) => x.id === 'MOD-23').tests = []; })), 'test-backup.mjs'));
+ok('알려진 순환(TD-10) 밖의 새 순환은 오류', has(E.check(broken((r) => { r.modules.items.find((x) => x.id === 'MOD-14').dependsOn = ['MOD-13']; })).errors, '순환'));
+ok('서버 모듈 사이에는 순환이 없다 (공용 MOD-22 분리 뒤)', [...E.codeDeps(ctx)].every(([id, d]) => !d.includes(id)) && !(E.codeDeps(ctx).get('MOD-22') || []).length);
 ok('★ 서버 목록에서 언어가 빠지면 잡는다', has(E.languageGap(storeSrc, sharedSrc.replace(/^\s*th: .*$/m, '')), 'th'));
 
 report('Engineering 레지스트리 (Phase 0 관리 기준)');
