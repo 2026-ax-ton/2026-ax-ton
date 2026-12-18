@@ -82,7 +82,57 @@ export function trace(ctx) {
     if (/^L[345]$/.test(s.level) && !(s.evidence || (s.tests && s.tests.length))) errors.push(`${s.id}: ${s.level} 인데 증적 없음 (POL-11-R2)`);
   }
   for (const m of ctx.reg.modules.items) if (!m.tests || !m.tests.length) warnings.push(`${m.id}: 연결된 테스트 없음`);
+  errors.push(...drift(ctx.reg));
   return { errors, warnings };
+}
+
+/* 🆕 2026-12-18 (Step 5 점검 잔여) — 같은 사실을 두 곳에 적은 것이 서로 어긋나는지 본다.
+   점검 때 실제로 어긋났던 것: RSK-06 Open ↔ TD-06 Resolved, POL-09 를 고치고 version 을 안 올림 */
+export function drift(reg) {
+  const errors = [];
+  const byId = new Map(reg.risks.items.map((x) => [x.id, x]));
+  const done = (x) => x && x.status === 'Resolved';
+  for (const r of reg.risks.items) {
+    const td = r.fixedBy && byId.get(r.fixedBy);
+    if (td && done(r) !== done(td)) errors.push(`${r.id}(${r.status}) ↔ ${td.id}(${td.status}): 같은 위험인데 해결 여부가 다름`);
+  }
+  for (const p of reg.roadmap.plan || []) {
+    if (p.status !== 'Done') continue;
+    for (const id of String(p.item).match(/\b(?:TD|RSK)-\d{2}\b/g) || []) {
+      if (byId.has(id) && !done(byId.get(id))) errors.push(`roadmap ${p.id}: Done 인데 ${id} 가 ${byId.get(id).status}`);
+    }
+  }
+  for (const p of reg.policies.items) {
+    const last = Array.isArray(p.history) && p.history.length ? p.history[p.history.length - 1].version : null;
+    if (last && last !== p.version) errors.push(`${p.id}: version ${p.version} 인데 history 마지막은 ${last} (POL-12-R6)`);
+  }
+  return errors;
+}
+
+/* POL-12-R7 — Vercel Hobby 함수 한도 (C06 D-044). _ 로 시작하는 파일·폴더는 함수가 아니다 */
+export const FUNCTION_LIMIT = 12;
+export function apiFunctions(root) {
+  const out = [];
+  const walk = (dir, rel) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (e.name.startsWith('_') || e.name.startsWith('.')) continue;
+      if (e.isDirectory()) walk(path.join(dir, e.name), rel + e.name + '/');
+      else if (/\.(m?js|ts)$/.test(e.name)) out.push(rel + e.name);
+    }
+  };
+  walk(path.join(root, 'api'), 'api/');
+  return out.sort();
+}
+
+/* 지원 언어 정본 = src/assets/store.js LANGUAGES. 서버 번역 허용 목록(api/_shared.mjs LANG_NAMES)은
+   그 위집합이어야 한다 — 화면에 있는 언어를 서버가 거절하면 번역이 조용히 멈춘다 */
+export function languageGap(storeSrc, sharedSrc) {
+  const block = /var LANGUAGES = \[([\s\S]*?)\];/.exec(storeSrc);
+  const names = /export const LANG_NAMES = \{([\s\S]*?)\};/.exec(sharedSrc);
+  if (!block || !names) return ['언어 목록을 찾지 못함 (store.js LANGUAGES · _shared.mjs LANG_NAMES)'];
+  const ui = [...block[1].matchAll(/code: '([a-z]{2,3})'/g)].map((m) => m[1]).filter((c) => c !== 'ko');
+  const api = new Set([...names[1].matchAll(/^\s*([a-z]{2,3}):/gm)].map((m) => m[1]));
+  return ui.filter((c) => !api.has(c)).map((c) => `언어 ${c}: 화면(store.js)에는 있는데 서버 번역(LANG_NAMES)에는 없음`);
 }
 
 function fileRefs(ctx) {
@@ -121,6 +171,9 @@ export function check(ctx) {
   errors.push(...t.errors);
   for (const [where, p] of fileRefs(ctx)) if (!fs.existsSync(path.join(ctx.root, p))) errors.push(`${where}: 없는 파일 — ${p}`);
   for (const c of cycles(ctx)) errors.push(`모듈 의존 순환 — ${c}`);
+  const fns = apiFunctions(ctx.root);
+  if (fns.length > FUNCTION_LIMIT) errors.push(`api 함수 ${fns.length}개 — 한도 ${FUNCTION_LIMIT}개 초과 (POL-12-R7 · D-044): ${fns.join(' ')}`);
+  errors.push(...languageGap(fs.readFileSync(path.join(ctx.root, 'src/assets/store.js'), 'utf8'), fs.readFileSync(path.join(ctx.root, 'api/_shared.mjs'), 'utf8')));
   for (const sk of ctx.reg.skills.items) {
     const f = path.join(ctx.root, sk.path);
     if (!fs.existsSync(f)) continue;

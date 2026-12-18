@@ -58,18 +58,19 @@
     },
     {
       "id": "POL-12", "name": "Configuration", "purpose": "환경·버전·변경 위험도 관리",
-      "scope": "package.json · src/sw.js VERSION · 환경변수 · .github/", "owner": "yesol", "status": "Active", "version": "1.0.0",
+      "scope": "package.json · src/sw.js VERSION · 환경변수 · .github/ · api/ 함수 수", "owner": "yesol", "status": "Active", "version": "1.1.0",
       "rules": [
         { "id": "POL-12-R1", "text": "변경 위험도: Level 1 문서·서식 / 2 기존 기능의 제한적 오류 수정 / 3 신규 기능·내부 구조 변경 / 4 공통 모듈(src/assets·api/_*)·외부 API·아키텍처 / 5 안전·보안·개인정보·운영 데이터·고위험", "check": "human" },
-        { "id": "POL-12-R2", "text": "Level 4·5 는 PR 본문에 위험도를 적고 yesol 의 명시적 승인 후 머지한다", "check": "human" },
+        { "id": "POL-12-R2", "text": "Level 4·5 와 POL-12-R3 변경은 승인이 두 번이다 — ① 구현 시작 전 yesol 승인(항목 단위, 계획 승인 포함) ② PR 본문에 위험도를 적고 yesol 이 머지한다. 에이전트는 자기 변경을 머지하지 않는다 (SK-01 과 같은 규칙)", "check": "human" },
         { "id": "POL-12-R3", "text": "위험도와 무관하게 승인이 필요한 변경: 아키텍처 기준선 · Breaking API · DB 마이그레이션 · 인증·권한 구조 · 안전교육 승인 절차 · 개인정보 처리 · 기존 데이터·파일의 파괴적 변경 · 운영 배포 · Engineering Governance Policy 변경", "check": "human" },
         { "id": "POL-12-R4", "text": "환경변수는 이름만 문서에 쓰고 값은 쓰지 않는다 (A04)", "check": "auto" },
         { "id": "POL-12-R5", "text": "배포할 때마다 src/sw.js 의 VERSION 을 올린다", "check": "human" },
-        { "id": "POL-12-R6", "text": "Policy·Skill 은 version 필드로 버전을 관리하고 바꿀 때 history 에 한 줄 남긴다", "check": "human" }
+        { "id": "POL-12-R6", "text": "Policy 는 version 필드로 버전을 관리하고 바꿀 때 history 에 한 줄 남긴다 — version 은 history 마지막 줄과 같아야 한다 (engineering check)", "check": "auto" },
+        { "id": "POL-12-R7", "text": "Vercel Hobby 함수 한도 12개 (C06 D-044) — api/ 아래 _ 로 시작하지 않는 함수 파일은 12개를 넘지 않는다. 새 함수가 필요하면 기존 함수에 묶는다 (예: api/auth/[op].mjs) (engineering check)", "check": "auto" }
       ],
       "exceptions": "없음",
       "verification": "PR 템플릿 위험도 칸 · test-no-secrets.mjs · test-offline.js(sw 목록)",
-      "history": [{ "version": "1.0.0", "date": "2026-12-07", "by": "yesol", "change": "신설 (Phase 0, 마스터 프롬프트 §22)" }]
+      "history": [{ "version": "1.0.0", "date": "2026-12-07", "by": "yesol", "change": "신설 (Phase 0, 마스터 프롬프트 §22)" }, { "version": "1.1.0", "date": "2026-12-18", "by": "yesol", "change": "Step 5 점검 잔여(A5) — R2 승인 시점을 SK-01 과 하나로(구현 전 + 머지), R6 auto, R7 함수 12개 한도 신설" }]
     },
     {
       "id": "POL-13", "name": "Release", "purpose": "배포와 Rollback",

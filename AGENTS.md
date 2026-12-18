@@ -19,20 +19,20 @@
 모든 작업은 **SK-01 project-governance** 로 시작해 **SK-10 lifecycle-traceability** 로 끝납니다. Skill 정본: `.claude/skills/<이름>/SKILL.md`.
 
 ## 5. 작업 유형별 Skill
-| 작업 | Skill |
-|---|---|
-| 시작·분류·위험도 | SK-01 project-governance |
-| 새 저장소 | SK-02 project-initialization |
-| 구조 파악·기준선 | SK-03 repository-analysis |
-| 새 기능·요구 변경 | SK-04 requirements-engineering |
-| API·데이터·구조 결정 (Level 4+) | SK-05 architecture-design |
-| 고치기 전 영향 분석 | SK-06 change-impact-analysis |
-| 구현·버그 수정 | SK-07 implementation-engineering |
-| 기능 보존 구조 개선 | SK-08 safe-refactoring |
-| 검증·리뷰·배포 전 | SK-09 verification-quality |
-| 기록·추적 갱신 | SK-10 lifecycle-traceability |
-| 표준·법규 | SK-11 standards-compliance |
-| Guide 재생성 | SK-12 engineering-guide-management |
+| 작업 | Skill | 파일 (Codex 등은 이 경로를 직접 연다) |
+|---|---|---|
+| 시작·분류·위험도 | SK-01 project-governance | `.claude/skills/project-governance/SKILL.md` |
+| 새 저장소 | SK-02 project-initialization | `.claude/skills/project-initialization/SKILL.md` |
+| 구조 파악·기준선 | SK-03 repository-analysis | `.claude/skills/repository-analysis/SKILL.md` |
+| 새 기능·요구 변경 | SK-04 requirements-engineering | `.claude/skills/requirements-engineering/SKILL.md` |
+| API·데이터·구조 결정 (Level 4+) | SK-05 architecture-design | `.claude/skills/architecture-design/SKILL.md` |
+| 고치기 전 영향 분석 | SK-06 change-impact-analysis | `.claude/skills/change-impact-analysis/SKILL.md` |
+| 구현·버그 수정 | SK-07 implementation-engineering | `.claude/skills/implementation-engineering/SKILL.md` |
+| 기능 보존 구조 개선 | SK-08 safe-refactoring | `.claude/skills/safe-refactoring/SKILL.md` |
+| 검증·리뷰·배포 전 | SK-09 verification-quality | `.claude/skills/verification-quality/SKILL.md` |
+| 기록·추적 갱신 | SK-10 lifecycle-traceability | `.claude/skills/lifecycle-traceability/SKILL.md` |
+| 표준·법규 | SK-11 standards-compliance | `.claude/skills/standards-compliance/SKILL.md` |
+| Guide 재생성 | SK-12 engineering-guide-management | `.claude/skills/engineering-guide-management/SKILL.md` |
 
 ## 6. 기존 코드 분석 의무
 새로 만들기 전에 같은·비슷한 기능을 찾습니다 (grep + 호출 관계). 대안 순서: 기존 재사용 → 기존 모듈 확장 → 공통 추출 → 리팩터링 → 새 모듈.

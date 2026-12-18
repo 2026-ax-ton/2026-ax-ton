@@ -12,6 +12,7 @@
     { "id": "DM-07", "name": "audit", "kind": "table", "source": "db/migrations/001_init.sql", "owner": "MOD-14", "risks": ["RSK-06"], "status": "Confirmed", "notes": "정의만 있고 주요 API 가 쓰지 않음 (SEC-06)" },
     { "id": "DM-08", "name": "ai_usage", "kind": "table", "source": "db/migrations/001_init.sql", "owner": "MOD-15", "status": "Inferred" },
     { "id": "DM-09", "name": "ai_usage_bucket", "kind": "table", "source": "db/migrations/001_init.sql", "owner": "MOD-15", "status": "Inferred" },
-    { "id": "DM-10", "name": "브라우저 Store 10개 키 (accounts·session·setup·library·courses·progress·reports·posts·prefs·orders)", "kind": "localStorage", "source": "src/assets/store.js", "owner": "MOD-01", "risks": ["RSK-02", "RSK-03"], "status": "Confirmed" }
+    { "id": "DM-10", "name": "브라우저 Store 10개 키 (accounts·session·setup·library·courses·progress·reports·posts·prefs·orders)", "kind": "localStorage", "source": "src/assets/store.js", "owner": "MOD-01", "risks": ["RSK-02", "RSK-03"], "status": "Confirmed" },
+    { "id": "DM-11", "name": "지원 언어 목록 (정본)", "kind": "constant", "source": "src/assets/store.js", "owner": "MOD-01", "status": "Confirmed", "notes": "정본 = store.js LANGUAGES (km·vi·ne·th + ko). 서버 번역 허용 api/_shared.mjs LANG_NAMES 는 위집합(id 는 옛 언어, 저장 데이터 호환). 화면 i18n.js·TTS 음성도 이 목록을 따른다. 어긋나면 engineering check 가 잡는다 (2026-12-18)" }
   ]
 }

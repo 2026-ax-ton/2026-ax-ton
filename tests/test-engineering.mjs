@@ -39,4 +39,17 @@ ok('없는 파일 참조를 잡는다', has(E.check(broken((r) => { r.modules.it
 ok('모듈 의존 순환을 잡는다', has(E.check(broken((r) => { r.modules.items.find((m) => m.id === 'MOD-03').dependsOn = ['MOD-01']; })).errors, '순환'));
 ok('Guide 가 낡으면 잡는다', has(E.check(broken((r) => { r.modules.items[0].name += ' (바뀜)'; })).errors, 'guide'));
 
+/* 🆕 2026-12-18 (Step 5 점검 잔여, A5) — 두 곳에 적은 사실이 어긋나는 것 */
+ok('★ RSK 와 해결 TD 의 해결 여부가 다르면 잡는다', has(E.drift(broken((r) => { r.risks.items.find((x) => x.id === 'TD-02').status = 'Open'; }).reg), 'RSK-01'));
+ok('★ 로드맵 Done 인데 과제가 안 끝났으면 잡는다', has(E.drift(broken((r) => { r.risks.items.find((x) => x.id === 'TD-23').status = 'Open'; }).reg), 'A1'));
+ok('★ 정책 version 이 history 와 다르면 잡는다 (POL-12-R6)', has(E.drift(broken((r) => { r.policies.items.find((x) => x.id === 'POL-12').version = '9.9.9'; }).reg), 'POL-12-R6'));
+const fns = E.apiFunctions(root);
+ok('★ api 함수는 12개 한도 안 (POL-12-R7 · D-044)', fns.length <= E.FUNCTION_LIMIT, fns.length + '개: ' + fns.join(' '));
+ok('_ 로 시작하는 공용 파일은 함수로 세지 않는다', !fns.some((f) => /\/_/.test(f)) && fns.includes('api/auth/[op].mjs'));
+const fs2 = require('fs');
+const storeSrc = fs2.readFileSync(path.join(root, 'src/assets/store.js'), 'utf8');
+const sharedSrc = fs2.readFileSync(path.join(root, 'api/_shared.mjs'), 'utf8');
+eq('★ 화면 언어는 전부 서버 번역 목록에 있다', E.languageGap(storeSrc, sharedSrc).join(), '');
+ok('★ 서버 목록에서 언어가 빠지면 잡는다', has(E.languageGap(storeSrc, sharedSrc.replace(/^\s*th: .*$/m, '')), 'th'));
+
 report('Engineering 레지스트리 (Phase 0 관리 기준)');

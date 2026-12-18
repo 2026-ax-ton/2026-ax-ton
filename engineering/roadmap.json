@@ -20,7 +20,7 @@
     { "id": "A2", "group": "A", "item": "RSK-07 위험 신고 상태·시각을 서버가 정함", "branch": "fix/rsk07-report-server-stamp", "level": 3, "after": "-", "exit": "기기가 보낸 status·createdAt 무시 테스트", "status": "Done" },
     { "id": "A3", "group": "A", "item": "TD-14 AI API 계정 로그인 기반 (공용 통과 문구 제거)", "branch": "fix/td14-ai-auth", "level": 4, "after": "-", "exit": "비로그인 번역 요청 401, 노동자 화면 번역 유지", "status": "Done" },
     { "id": "A4", "group": "A", "item": "TD-15 외부 URL 수집 SSRF 방어", "branch": "fix/td15-ssrf", "level": 4, "after": "-", "exit": "사설 IP·localhost·리디렉트 우회 거부 테스트", "status": "Done" },
-    { "id": "A5", "group": "A", "item": "Step 5 점검 잔여 7건 (IF-01·A02·AGENTS.md 스킬 경로·함수 12개 정책·언어 목록·stale/evidence 검사·POL-12-R2↔SK-01)", "branch": "chore/governance-leftovers", "level": 2, "after": "-", "exit": "check 0 오류, 지적 7건 닫힘", "status": "Planned" },
+    { "id": "A5", "group": "A", "item": "Step 5 점검 잔여 7건 (IF-01·A02·AGENTS.md 스킬 경로·함수 12개 정책·언어 목록·stale/evidence 검사·POL-12-R2↔SK-01)", "branch": "chore/governance-leftovers", "level": 2, "after": "-", "exit": "check 0 오류, 지적 7건 닫힘", "status": "Done" },
     { "id": "B1", "group": "B", "item": "PH-2 모듈 상세화 (dependsOn·tests·중복 목록)", "branch": "chore/ph2-module-analysis", "level": 1, "after": "A", "exit": "모든 MOD 필드 채움", "status": "Planned" },
     { "id": "B2", "group": "B", "item": "PH-3·4 목표 설계 ADR — TD-08·TD-09·TD-10·TD-11", "branch": "docs/ph4-to-be-design", "level": 4, "after": "B1", "exit": "C06 ADR 4건 사용자 승인", "status": "Planned" },
     { "id": "B3", "group": "B", "item": "PH-5 Characterization Test + 이전 대응표", "branch": "test/ph5-characterization", "level": 2, "after": "B2", "exit": "이전 대상 모듈마다 동작 고정 테스트", "status": "Planned" },

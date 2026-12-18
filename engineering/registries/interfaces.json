@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "updated": "2026-12-07",
   "items": [
-    { "id": "IF-01", "name": "GET·POST /api/store", "kind": "http", "module": "MOD-13", "auth": "Bearer 토큰", "spec": "api/store.mjs", "status": "Confirmed" },
+    { "id": "IF-01", "name": "GET·PUT /api/store", "kind": "http", "module": "MOD-13", "auth": "Bearer 토큰", "spec": "api/store.mjs", "status": "Confirmed" },
     { "id": "IF-02", "name": "POST /api/auth/login", "kind": "http", "module": "MOD-14", "auth": "없음 (아이디·비밀번호)", "spec": "api/auth/_login.mjs", "status": "Confirmed" },
     { "id": "IF-03", "name": "POST /api/auth/logout", "kind": "http", "module": "MOD-14", "auth": "Bearer 토큰", "spec": "api/auth/_logout.mjs", "status": "Confirmed" },
     { "id": "IF-04", "name": "POST /api/auth/signup", "kind": "http", "module": "MOD-14", "auth": "가입 코드", "spec": "api/auth/_signup.mjs", "status": "Confirmed" },

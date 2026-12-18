@@ -44,7 +44,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <section id="s-overview"><h2>1. Project Overview · 프로젝트 개요</h2>
 <p><b>SAFE-LANG</b> — 이주노동자 안전교육 이해도 검증 플랫폼. 정적 HTML + 바닐라 JS(<code>src/</code>, 의존성 0) · Vercel 서버 함수(<code>api/</code>) · Neon Postgres · Vercel Blob.</p>
 <div class="cards">
-<div><b>21</b>모듈</div><div><b>15</b>인터페이스</div><div><b>66</b>요구사항 (D04 US)</div><div><b>46</b>설계 결정 (C06)</div>
+<div><b>21</b>모듈</div><div><b>15</b>인터페이스</div><div><b>66</b>요구사항 (D04 US)</div><div><b>47</b>설계 결정 (C06)</div>
 <div><b>3</b>미해결 P0</div><div><b>18</b>미해결 위험·부채</div><div><b>12/18</b>자동 Quality Gate</div><div><b>15/20</b>Phase 0 DoD Pass</div>
 </div><p class="note">숫자는 레지스트리에서 계산합니다. 테스트 통과율 같은 지표는 분모가 레지스트리에 없어 표시하지 않습니다.</p>
 </section>
@@ -61,7 +61,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <tr id="POL-09" data-status="Active"><td><a href="#POL-09">POL-09</a></td><td>Safety</td><td>안전 관련 AI 출력이 검수 없이 노동자에게 가지 않게 하고, 검수 책임을 사람에게 둔다 (심층분석 T06)</td><td>AI 번역·역번역·교육 자동 생성·평가문항·위험 지점 제안 (api/translate·backtranslate·translate-quiz·research·hazards·questions·photos)</td><td>Active</td><td>tests/test-agent-boundary.js · test-library.js · test-proof.js · test-legal-tag.js · <a href="#QG-16">QG-16</a>·<a href="#QG-17">QG-17</a></td><td>1.1.0</td><td></td></tr>
 <tr id="POL-10" data-status="Active"><td><a href="#POL-10">POL-10</a></td><td>Testing</td><td>테스트 전략과 완료 기준</td><td>tests/</td><td>Active</td><td>CI run-all (ruleset 필수 검사)</td><td>C05 §7 + C04 §4 DoD 현행</td><td>docs/documentations/00_개발컨벤션/C05_개발규칙.md<br>docs/documentations/40_캡스톤산출물/D07_시험결과서.md<br>tests/README.md</td></tr>
 <tr id="POL-11" data-status="Active"><td><a href="#POL-11">POL-11</a></td><td>Compliance</td><td>국제 표준·국내 법규를 관리 대상으로 두되, 확인하지 않은 준수를 주장하지 않는다</td><td>engineering/registries/standards.json · 사업·발표 자료의 표준·법규 언급</td><td>Active</td><td>engineering check (R2) · 사람 검토</td><td>1.0.0</td><td></td></tr>
-<tr id="POL-12" data-status="Active"><td><a href="#POL-12">POL-12</a></td><td>Configuration</td><td>환경·버전·변경 위험도 관리</td><td>package.json · src/sw.js VERSION · 환경변수 · .github/</td><td>Active</td><td>PR 템플릿 위험도 칸 · test-no-secrets.mjs · test-offline.js(sw 목록)</td><td>1.0.0</td><td></td></tr>
+<tr id="POL-12" data-status="Active"><td><a href="#POL-12">POL-12</a></td><td>Configuration</td><td>환경·버전·변경 위험도 관리</td><td>package.json · src/sw.js VERSION · 환경변수 · .github/ · api/ 함수 수</td><td>Active</td><td>PR 템플릿 위험도 칸 · test-no-secrets.mjs · test-offline.js(sw 목록)</td><td>1.1.0</td><td></td></tr>
 <tr id="POL-13" data-status="Active"><td><a href="#POL-13">POL-13</a></td><td>Release</td><td>배포와 Rollback</td><td>main 브랜치 · Vercel 배포</td><td>Active</td><td>ruleset (main PR 필수) · 배포 후 확인 기록(PR 코멘트)</td><td>1.0.0</td><td></td></tr>
 <tr id="POL-14" data-status="Active"><td><a href="#POL-14">POL-14</a></td><td>Operations</td><td>운영과 유지보수</td><td>배포된 서비스 · Neon · Vercel Blob · 비밀값</td><td>Active</td><td>A04 운영준비 체크리스트</td><td>1.0.0</td><td>docs/documentations/20_기술명세/A04_운영준비-체크리스트.md</td></tr>
 </tbody></table><h3 id="POL-07-rules">POL-07 Agent Governance — 규칙</h3><table><thead><tr><th>ID</th><th>규칙</th><th>확인 방식</th></tr></thead><tbody>
@@ -87,11 +87,12 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <tr id="POL-11-R5" data-status=""><td><a href="#POL-11">POL-11-R5</a></td><td>산업안전보건법·개인정보보호법 적용 판단은 최신 공식 자료를 확인한 뒤에만 쓴다</td><td>human</td></tr>
 </tbody></table><h3 id="POL-12-rules">POL-12 Configuration — 규칙</h3><table><thead><tr><th>ID</th><th>규칙</th><th>확인 방식</th></tr></thead><tbody>
 <tr id="POL-12-R1" data-status=""><td><a href="#POL-12">POL-12-R1</a></td><td>변경 위험도: Level 1 문서·서식 / 2 기존 기능의 제한적 오류 수정 / 3 신규 기능·내부 구조 변경 / 4 공통 모듈(src/assets·api/_*)·외부 API·아키텍처 / 5 안전·보안·개인정보·운영 데이터·고위험</td><td>human</td></tr>
-<tr id="POL-12-R2" data-status=""><td><a href="#POL-12">POL-12-R2</a></td><td>Level 4·5 는 PR 본문에 위험도를 적고 yesol 의 명시적 승인 후 머지한다</td><td>human</td></tr>
+<tr id="POL-12-R2" data-status=""><td><a href="#POL-12">POL-12-R2</a></td><td>Level 4·5 와 <a href="#POL-12">POL-12-R3</a> 변경은 승인이 두 번이다 — ① 구현 시작 전 yesol 승인(항목 단위, 계획 승인 포함) ② PR 본문에 위험도를 적고 yesol 이 머지한다. 에이전트는 자기 변경을 머지하지 않는다 (<a href="#SK-01">SK-01</a> 과 같은 규칙)</td><td>human</td></tr>
 <tr id="POL-12-R3" data-status=""><td><a href="#POL-12">POL-12-R3</a></td><td>위험도와 무관하게 승인이 필요한 변경: 아키텍처 기준선 · Breaking API · DB 마이그레이션 · 인증·권한 구조 · 안전교육 승인 절차 · 개인정보 처리 · 기존 데이터·파일의 파괴적 변경 · 운영 배포 · Engineering Governance Policy 변경</td><td>human</td></tr>
 <tr id="POL-12-R4" data-status=""><td><a href="#POL-12">POL-12-R4</a></td><td>환경변수는 이름만 문서에 쓰고 값은 쓰지 않는다 (A04)</td><td>auto</td></tr>
 <tr id="POL-12-R5" data-status=""><td><a href="#POL-12">POL-12-R5</a></td><td>배포할 때마다 src/sw.js 의 VERSION 을 올린다</td><td>human</td></tr>
-<tr id="POL-12-R6" data-status=""><td><a href="#POL-12">POL-12-R6</a></td><td>Policy·Skill 은 version 필드로 버전을 관리하고 바꿀 때 history 에 한 줄 남긴다</td><td>human</td></tr>
+<tr id="POL-12-R6" data-status=""><td><a href="#POL-12">POL-12-R6</a></td><td>Policy 는 version 필드로 버전을 관리하고 바꿀 때 history 에 한 줄 남긴다 — version 은 history 마지막 줄과 같아야 한다 (engineering check)</td><td>auto</td></tr>
+<tr id="POL-12-R7" data-status=""><td><a href="#POL-12">POL-12-R7</a></td><td>Vercel Hobby 함수 한도 12개 (C06 D-044) — api/ 아래 _ 로 시작하지 않는 함수 파일은 12개를 넘지 않는다. 새 함수가 필요하면 기존 함수에 묶는다 (예: api/auth/[op].mjs) (engineering check)</td><td>auto</td></tr>
 </tbody></table><h3 id="POL-13-rules">POL-13 Release — 규칙</h3><table><thead><tr><th>ID</th><th>규칙</th><th>확인 방식</th></tr></thead><tbody>
 <tr id="POL-13-R1" data-status=""><td><a href="#POL-13">POL-13-R1</a></td><td>배포 = develop → main PR 머지. main 에 올라가면 Vercel 이 자동 배포한다</td><td>auto</td></tr>
 <tr id="POL-13-R2" data-status=""><td><a href="#POL-13">POL-13-R2</a></td><td>배포는 할 때마다 yesol 의 OK 를 받는다. 에이전트가 스스로 배포하지 않는다</td><td>human</td></tr>
@@ -185,7 +186,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 </section>
 <section id="s-interfaces"><h2>8. Interface Catalog · 인터페이스</h2>
 <table><thead><tr><th>ID</th><th>인터페이스</th><th>종류</th><th>모듈</th><th>인증</th><th>정본</th><th>상태</th></tr></thead><tbody>
-<tr id="IF-01" data-status="Confirmed"><td><a href="#IF-01">IF-01</a></td><td>GET·POST /api/store</td><td>http</td><td><a href="#MOD-13">MOD-13</a></td><td>Bearer 토큰</td><td>api/store.mjs</td><td>Confirmed</td></tr>
+<tr id="IF-01" data-status="Confirmed"><td><a href="#IF-01">IF-01</a></td><td>GET·PUT /api/store</td><td>http</td><td><a href="#MOD-13">MOD-13</a></td><td>Bearer 토큰</td><td>api/store.mjs</td><td>Confirmed</td></tr>
 <tr id="IF-02" data-status="Confirmed"><td><a href="#IF-02">IF-02</a></td><td>POST /api/auth/login</td><td>http</td><td><a href="#MOD-14">MOD-14</a></td><td>없음 (아이디·비밀번호)</td><td>api/auth/_login.mjs</td><td>Confirmed</td></tr>
 <tr id="IF-03" data-status="Confirmed"><td><a href="#IF-03">IF-03</a></td><td>POST /api/auth/logout</td><td>http</td><td><a href="#MOD-14">MOD-14</a></td><td>Bearer 토큰</td><td>api/auth/_logout.mjs</td><td>Confirmed</td></tr>
 <tr id="IF-04" data-status="Confirmed"><td><a href="#IF-04">IF-04</a></td><td>POST /api/auth/signup</td><td>http</td><td><a href="#MOD-14">MOD-14</a></td><td>가입 코드</td><td>api/auth/_signup.mjs</td><td>Confirmed</td></tr>
@@ -214,10 +215,11 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <tr id="DM-08" data-status="Inferred"><td><a href="#DM-08">DM-08</a></td><td>ai_usage</td><td>table</td><td>db/migrations/001_init.sql</td><td><a href="#MOD-15">MOD-15</a></td><td></td><td>Inferred</td><td></td></tr>
 <tr id="DM-09" data-status="Inferred"><td><a href="#DM-09">DM-09</a></td><td>ai_usage_bucket</td><td>table</td><td>db/migrations/001_init.sql</td><td><a href="#MOD-15">MOD-15</a></td><td></td><td>Inferred</td><td></td></tr>
 <tr id="DM-10" data-status="Confirmed"><td><a href="#DM-10">DM-10</a></td><td>브라우저 Store 10개 키 (accounts·session·setup·library·courses·progress·reports·posts·prefs·orders)</td><td>localStorage</td><td>src/assets/store.js</td><td><a href="#MOD-01">MOD-01</a></td><td><a href="#RSK-02">RSK-02</a><br><a href="#RSK-03">RSK-03</a></td><td>Confirmed</td><td></td></tr>
+<tr id="DM-11" data-status="Confirmed"><td><a href="#DM-11">DM-11</a></td><td>지원 언어 목록 (정본)</td><td>constant</td><td>src/assets/store.js</td><td><a href="#MOD-01">MOD-01</a></td><td></td><td>Confirmed</td><td>정본 = store.js LANGUAGES (km·vi·ne·th + ko). 서버 번역 허용 api/_shared.mjs LANG_NAMES 는 위집합(id 는 옛 언어, 저장 데이터 호환). 화면 i18n.js·TTS 음성도 이 목록을 따른다. 어긋나면 engineering check 가 잡는다 (2026-12-18)</td></tr>
 </tbody></table>
 </section>
 <section id="s-decisions"><h2>10. Architecture Decisions · 설계 결정</h2>
-<p>정본: <code>docs/documentations/00_개발컨벤션/C06_결정기록.md</code> — 결정 <b>46</b>개 (D-062 가 최신). 미해결 결정 목록 필드는 <span class="undef">미정의</span>.</p>
+<p>정본: <code>docs/documentations/00_개발컨벤션/C06_결정기록.md</code> — 결정 <b>47</b>개 (D-062 가 최신). 미해결 결정 목록 필드는 <span class="undef">미정의</span>.</p>
 </section>
 <section id="s-eng-agents"><h2>11. Engineering Agent Catalog</h2>
 <table><thead><tr><th>ID</th><th>Agent</th><th>책임</th><th>권한</th><th>입력</th><th>출력</th><th>Skill</th><th>상태</th></tr></thead><tbody>
@@ -433,7 +435,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <tr id="A2" data-status="Done"><td>A2</td><td>A</td><td><a href="#RSK-07">RSK-07</a> 위험 신고 상태·시각을 서버가 정함</td><td>fix/rsk07-report-server-stamp</td><td>3</td><td>-</td><td>기기가 보낸 status·createdAt 무시 테스트</td><td>Done</td></tr>
 <tr id="A3" data-status="Done"><td>A3</td><td>A</td><td><a href="#TD-14">TD-14</a> AI API 계정 로그인 기반 (공용 통과 문구 제거)</td><td>fix/td14-ai-auth</td><td>4</td><td>-</td><td>비로그인 번역 요청 401, 노동자 화면 번역 유지</td><td>Done</td></tr>
 <tr id="A4" data-status="Done"><td>A4</td><td>A</td><td><a href="#TD-15">TD-15</a> 외부 URL 수집 SSRF 방어</td><td>fix/td15-ssrf</td><td>4</td><td>-</td><td>사설 IP·localhost·리디렉트 우회 거부 테스트</td><td>Done</td></tr>
-<tr id="A5" data-status="Planned"><td>A5</td><td>A</td><td>Step 5 점검 잔여 7건 (<a href="#IF-01">IF-01</a>·A02·AGENTS.md 스킬 경로·함수 12개 정책·언어 목록·stale/evidence 검사·<a href="#POL-12">POL-12-R2</a>↔<a href="#SK-01">SK-01</a>)</td><td>chore/governance-leftovers</td><td>2</td><td>-</td><td>check 0 오류, 지적 7건 닫힘</td><td>Planned</td></tr>
+<tr id="A5" data-status="Done"><td>A5</td><td>A</td><td>Step 5 점검 잔여 7건 (<a href="#IF-01">IF-01</a>·A02·AGENTS.md 스킬 경로·함수 12개 정책·언어 목록·stale/evidence 검사·<a href="#POL-12">POL-12-R2</a>↔<a href="#SK-01">SK-01</a>)</td><td>chore/governance-leftovers</td><td>2</td><td>-</td><td>check 0 오류, 지적 7건 닫힘</td><td>Done</td></tr>
 <tr id="B1" data-status="Planned"><td>B1</td><td>B</td><td><a href="#PH-2">PH-2</a> 모듈 상세화 (dependsOn·tests·중복 목록)</td><td>chore/ph2-module-analysis</td><td>1</td><td>A</td><td>모든 MOD 필드 채움</td><td>Planned</td></tr>
 <tr id="B2" data-status="Planned"><td>B2</td><td>B</td><td><a href="#PH-3">PH-3</a>·4 목표 설계 ADR — <a href="#TD-08">TD-08</a>·<a href="#TD-09">TD-09</a>·<a href="#TD-10">TD-10</a>·<a href="#TD-11">TD-11</a></td><td>docs/ph4-to-be-design</td><td>4</td><td>B1</td><td>C06 ADR 4건 사용자 승인</td><td>Planned</td></tr>
 <tr id="B3" data-status="Planned"><td>B3</td><td>B</td><td><a href="#PH-5">PH-5</a> Characterization Test + 이전 대응표</td><td>test/ph5-characterization</td><td>2</td><td>B2</td><td>이전 대상 모듈마다 동작 고정 테스트</td><td>Planned</td></tr>
