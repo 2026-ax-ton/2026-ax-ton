@@ -22,7 +22,7 @@
     { "id": "A4", "group": "A", "item": "TD-15 외부 URL 수집 SSRF 방어", "branch": "fix/td15-ssrf", "level": 4, "after": "-", "exit": "사설 IP·localhost·리디렉트 우회 거부 테스트", "status": "Done" },
     { "id": "A5", "group": "A", "item": "Step 5 점검 잔여 7건 (IF-01·A02·AGENTS.md 스킬 경로·함수 12개 정책·언어 목록·stale/evidence 검사·POL-12-R2↔SK-01)", "branch": "chore/governance-leftovers", "level": 2, "after": "-", "exit": "check 0 오류, 지적 7건 닫힘", "status": "Done" },
     { "id": "B1", "group": "B", "item": "PH-2 모듈 상세화 (dependsOn·tests·중복 목록)", "branch": "chore/ph2-module-analysis", "level": 1, "after": "A", "exit": "모든 MOD 필드 채움", "status": "Done" },
-    { "id": "B2", "group": "B", "item": "PH-3·4 목표 설계 ADR — TD-08·TD-09·TD-10·TD-11", "branch": "docs/ph4-to-be-design", "level": 4, "after": "B1", "exit": "C06 ADR 4건 사용자 승인", "status": "Planned" },
+    { "id": "B2", "group": "B", "item": "PH-3·4 목표 설계 ADR — TD-08·TD-09·TD-10·TD-11", "branch": "docs/ph4-to-be-design", "level": 4, "after": "B1", "exit": "C06 ADR 4건 사용자 승인", "status": "In Progress", "adr": ["D-063", "D-064", "D-065", "D-066"] },
     { "id": "B3", "group": "B", "item": "PH-5 Characterization Test + 이전 대응표", "branch": "test/ph5-characterization", "level": 2, "after": "B2", "exit": "이전 대상 모듈마다 동작 고정 테스트", "status": "Planned" },
     { "id": "C1", "group": "C", "item": "TD-17 실제 Postgres 통합 테스트 (앞당김)", "branch": "test/td17-real-db", "level": 3, "after": "U2", "exit": "CAS·채점·발급을 실제 DB 로 확인", "status": "Planned" },
     { "id": "C2", "group": "C", "item": "TD-08 관계형 테이블 + docs JSONB 이전 (이중 기록→백필→전환)", "branch": "feat/td08-relational-*", "level": 5, "after": "B2·C1", "exit": "데이터 모양 변경 — 시작 전 확인", "status": "Planned" },
