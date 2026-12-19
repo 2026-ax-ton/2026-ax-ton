@@ -666,13 +666,13 @@ function addPhrase(t, { ko, category, lang, textIn, back }) {
    🆕 2026-10-31 (T7 · PRD-AD-03 FR-07·08·11·12·13·14·15)
    ================================================================= */
 {
-  const PASS = 'agent-pass-2026';
+  const TOKEN = 'tok-operator-0001';   // 🆕 2026-12-17 통과 문구 대신 로그인 토큰 (TD-14)
 
   /** 가짜 응답으로 운영자 화면을 돌린다 */
   function openWithAi(reply) {
     const t = open();
     t.calls = [];
-    t.win.sessionStorage.setItem('safety.agentPass', PASS);
+    t.win.sessionStorage.setItem('safety.token.v1', TOKEN);
     t.win.fetch = (url, init) => {
       t.calls.push({ url: String(url), body: JSON.parse(init.body) });
       const isBack = String(url).indexOf('backtranslate') !== -1;
@@ -703,14 +703,13 @@ function addPhrase(t, { ko, category, lang, textIn, back }) {
     ok('[AI 번역 받기] 버튼이 있다', btns.length > 0);
   }
 
-  /* --- 통과 문구가 없으면 버튼을 숨기지 않고 이유를 적는다 (FR-07) --- */
+  /* --- 로그인이 끊겼으면 버튼을 숨기지 않고 이유를 적는다 (FR-07 · TD-14) --- */
   {
-    const t = open({ before: (win) => { win.sessionStorage.removeItem('safety.agentPass'); } });
+    const t = open({ before: (win) => { win.sessionStorage.removeItem('safety.token.v1'); win.fetch = () => Promise.reject(new Error('부르면 안 됨')); } });
     const panel = t.win.document.querySelector('.ai-panel');
     ok('★ 버튼이 사라지지 않는다', !!panel.querySelector('button'));
-    has('★ 왜 못 부르는지 적는다', text(panel.querySelector('.ai-why')), '통과 문구');
-    ok('통과 문구 칸이 화면에 있다', !!t.$('ai-pass'));
-    eq('★ 통과 문구 칸은 비밀번호 칸이다 (어깨너머로 안 보이게)', t.$('ai-pass').type, 'password');
+    has('★ 왜 못 부르는지 적는다', text(panel.querySelector('.ai-why')), '로그인');
+    ok('★ 공용 통과 문구 칸은 없다 (계정으로 연다)', !t.$('ai-pass'));
   }
 
   /* --- 눌러서 받으면 waiting 으로 저장된다 (FR-06 · 됐는지) --- */

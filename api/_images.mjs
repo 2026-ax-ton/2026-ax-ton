@@ -9,7 +9,14 @@
    ★ 받은 바이트의 머리(매직 바이트)로 jpeg·png·webp 만 받는다. svg(스크립트가 들어갈 수 있다)·gif 는 버린다.
    ★ 참고용이다. 담당자 검토 화면에만 보이고 교육(courses)에는 넣지 않는다 — 남의 사진이다(저작권).
    ★ 모델 출력에서 온 주소를 연다 — http(s)·공개 호스트 이름만, 리다이렉트도 한 번씩 다시 본다.
-     ponytail: 호스트 이름이 사설 IP 로 풀리는 경우(DNS)는 막지 않는다. 막으려면 dns.lookup 으로 주소를 본 뒤 연다 */
+   ★ 🆕 2026-12-18 (TD-15 · SEC-05) 여는 순간마다 호스트 이름을 DNS 로 풀어 **주소가 전부 공개 IP** 일 때만 연다
+     (사설·루프백·링크로컬(클라우드 메타데이터 169.254.169.254)·CGNAT·멀티캐스트 거부).
+     기본 포트만 · 주소에 아이디:비밀번호 금지 · 끝 점(localhost.) 금지 · 받는 바이트는 흘려 읽으며 상한에서 끊는다.
+     ponytail: 확인한 주소와 fetch 가 실제로 붙는 주소가 다를 수 있다(DNS 리바인딩, TTL 0).
+       막으려면 확인한 IP 로 직접 붙는 dispatcher(undici Agent connect.lookup)를 쓴다 — 의존성 추가라 미룸 */
+
+import { BlockList } from 'node:net';
+import { lookup } from 'node:dns/promises';
 
 export const IMAGE_MAX_BYTES = 500 * 1024;          // 그림 하나 (2026-11-11 300→500KB: 제품 사진이 300KB 를 넘어 버려졌다)
 export const IMAGE_MIN_BYTES = 8 * 1024;            // 이보다 작으면 아이콘·버튼·작은 썸네일 (5KB 썸네일은 알아볼 수 없었다)
@@ -21,12 +28,44 @@ export const MAX_PAGES = 24;
 export const PAGES_PER_ITEM = 2;
 const UA = 'Mozilla/5.0 (compatible; safety-ai-research/1.0)';
 
-/** 열어도 되는 주소인가 — http(s) · 이름 있는 공개 호스트만 (IP·localhost·내부 이름 안 됨) */
+/* 열면 안 되는 주소 대역 — 사설·루프백·링크로컬·CGNAT·문서용·멀티캐스트·예약 (IPv4-mapped IPv6 도 IPv4 규칙으로 걸린다) */
+const BLOCKED = new BlockList();
+[['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12],
+  ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24],
+  ['224.0.0.0', 3]].forEach(([a, n]) => BLOCKED.addSubnet(a, n, 'ipv4'));
+[['::', 128], ['::1', 128], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8], ['64:ff9b::', 96], ['2001:db8::', 32]]
+  .forEach(([a, n]) => BLOCKED.addSubnet(a, n, 'ipv6'));
+
+/** 이 IP 가 막힌 대역인가 */
+export function blockedIp(address) {
+  const fam = String(address).indexOf(':') !== -1 ? 'ipv6' : 'ipv4';
+  try { return BLOCKED.check(String(address), fam); } catch (e) { return true; }
+}
+
+const realLookup = (host) => lookup(host, { all: true, verbatim: true });
+let lookupAll = realLookup;
+/** 검사는 가짜 DNS 를 끼운다 — 실제 네트워크를 부르지 않는다 */
+export function setLookupForTest(fn) { lookupAll = fn || realLookup; }
+
+/** 호스트 이름이 **전부** 공개 IP 로 풀리는가. 못 풀거나 하나라도 막힌 대역이면 거짓 */
+export async function publicHost(host) {
+  try {
+    const list = await lookupAll(host);
+    return Array.isArray(list) && list.length > 0 && list.every((a) => a && !blockedIp(a.address));
+  } catch (e) {
+    return false;
+  }
+}
+
+/** 열어도 되는 주소인가 — http(s) · 기본 포트 · 이름 있는 공개 호스트만 (IP·localhost·내부 이름 안 됨).
+ *  주소 모양만 본다. DNS 는 여는 순간 get() 이 publicHost 로 본다 */
 export function safeUrl(url) {
   try {
     const u = new URL(String(url));
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+    if (u.username || u.password || u.port) return false;
     const h = u.hostname.toLowerCase();
+    if (h.endsWith('.')) return false;
     if (!h || h === 'localhost' || h.indexOf('.') === -1) return false;
     if (/^[\d.]+$/.test(h) || h.indexOf(':') !== -1 || h.startsWith('[')) return false;
     if (/\.(local|internal|localhost|lan|home|corp)$/.test(h)) return false;
@@ -41,6 +80,7 @@ async function get(url, fetchFn, ms, accept) {
   let u = url;
   for (let hop = 0; hop < 4; hop += 1) {
     if (!safeUrl(u) || ms < 300) return null;
+    if (!(await publicHost(new URL(u).hostname))) return null;
     const r = await fetchFn(u, { redirect: 'manual', signal: AbortSignal.timeout(ms), headers: { 'user-agent': UA, accept } });
     if (r.status >= 300 && r.status < 400) {
       const loc = r.headers.get('location');
@@ -53,11 +93,22 @@ async function get(url, fetchFn, ms, accept) {
   return null;
 }
 
-async function bytes(res, max) {
+/** 흘려 읽으며 상한을 넘는 순간 끊는다 — 길이를 숨긴 큰 응답도 메모리에 다 올리지 않는다 */
+export async function bytes(res, max) {
   const len = Number(res.headers.get('content-length'));
   if (len && len > max) return null;
-  const buf = Buffer.from(await res.arrayBuffer());
-  return buf.length > max ? null : buf;
+  if (!res.body) {
+    const buf = Buffer.from(await res.arrayBuffer());
+    return buf.length > max ? null : buf;
+  }
+  const chunks = [];
+  let n = 0;
+  for await (const c of res.body) {
+    n += c.length;
+    if (n > max) return null;          // 루프를 빠져나가면 흐름이 취소된다
+    chunks.push(Buffer.from(c));
+  }
+  return Buffer.concat(chunks);
 }
 
 /** 한글 사이트는 euc-kr 이 아직 있다 — 머리·meta 의 charset 으로 푼다 */

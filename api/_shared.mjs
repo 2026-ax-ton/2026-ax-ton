@@ -1,4 +1,4 @@
-/* /api 함수 두 개가 함께 쓰는 부분 — 출처·통과 문구·입력 검사·모델 호출.
+/* /api 함수들이 함께 쓰는 부분 — 출처·입력 검사·모델 호출.
    두 곳에 복사하지 않는다 (SPEC-BE §2.3).
 
    밑줄로 시작하는 파일은 Vercel 이 경로로 잡지 않는다. 이 파일은 함수가 아니다.
@@ -33,7 +33,7 @@ export const LANG_NAMES = {
 const CORS_NULL = {
   'Access-Control-Allow-Origin': 'null',
   // Authorization — 로그인 토큰 (T11). file:// 시연에서도 로그인이 되어야 한다
-  'Access-Control-Allow-Headers': 'Content-Type, X-Agent-Pass, Authorization',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
   'Vary': 'Origin',
 };
@@ -148,7 +148,7 @@ export function resetDailyCall(opts) {
 
    미리보기 주소는 배포마다 바뀐다. 손으로 적은 값 하나로는 맞출 수 없어서
    2026-10-31 미리보기에서 403 을 맞고 이렇게 고쳤다.
-   남은 방어는 통과 문구·일일 상한·공급사 예산이다 (§5.6). */
+   남은 방어는 계정 로그인(역할)·일일 상한·공급사 예산이다 (§5.6, TD-14). */
 
 const SELF_URL_ENVS = ['VERCEL_URL', 'VERCEL_BRANCH_URL', 'VERCEL_PROJECT_PRODUCTION_URL'];
 
@@ -167,11 +167,9 @@ export function allowedOrigins() {
    돌려주는 값: { done: Response } 면 여기서 끝난 것이고,
                 { cors, text } 면 통과한 것이다. */
 
-/** 통과 문구는 보지 않는 기본 검사 — 출처·메서드·본문 크기만 본다.
- *  `/api/auth/*` 처럼 **로그인하기 전**에 부르는 함수가 쓴다 (T11).
- *  `beforeBody` 를 주면 본문을 읽기 전에 한 번 더 막을 기회를 준다. */
+/** 기본 검사 — 출처·메서드·본문 크기만 본다. 누가 부르는지(로그인)는 각 함수가
+ *  `_db.mjs` requireRole 로 본다. `/api/auth/*` 는 로그인하기 전에 부른다 (T11). */
 export async function guardBasic(request, opts) {
-  const beforeBody = opts && opts.beforeBody;
   const maxBytes = (opts && opts.maxBytes) || MAX_BODY_BYTES;
   /* 받을 메서드. 기본은 POST 하나다. 동기화(T12)는 GET·PUT 도 받는다 */
   const methods = (opts && opts.methods) || ['POST'];
@@ -206,18 +204,6 @@ export async function guardBasic(request, opts) {
     return { done: fail(403, 'origin', '허용되지 않은 출처입니다.') };
   }
 
-  /* ★ 통과 문구는 X-Agent-Pass 헤더로 온다. HTTP 헤더 값은 ASCII 만 담을 수
-     있어서 한글 문구를 쓰면 브라우저가 요청을 만들지 못한다 (A02 §5.6).
-
-     서버에 문구가 아예 없는 것과 사람이 틀리게 넣은 것은 **다른 일**이다.
-     앞은 서버 설정이 덜 된 것(500)이고 뒤는 사람이 다시 넣으면 되는 것(401)이다.
-     둘을 같이 401 로 내면 "환경변수를 Preview 에 안 넣었다" 를 영영 모른다
-     (2026-10-31 설정 중에 겪음). 어느 쪽이든 문구 값은 내지 않는다. */
-  if (beforeBody) {
-    const stop = beforeBody(cors, request);
-    if (stop) return { done: stop };
-  }
-
   /* GET 에는 본문이 없다 */
   const text = request.method === 'GET' ? '' : await request.text();
   if (byteLength(text) > maxBytes) {
@@ -227,19 +213,8 @@ export async function guardBasic(request, opts) {
   return { cors, text };
 }
 
-/** AI 함수(`/api/translate`·`/api/backtranslate`)용 검사 — 기본 검사 + 통과 문구. */
-export async function guard(request) {
-  return guardBasic(request, { beforeBody: passCheck });
-}
-
-function passCheck(cors, request) {
-  const pass = (process.env.AGENT_PASS || '').trim();
-  if (!pass) return fail(500, 'config', '서버 설정 오류입니다.', cors);
-  if ((request.headers.get('x-agent-pass') || '').trim() !== pass) {
-    return fail(401, 'pass_required', '운영자 통과 문구를 입력하세요.', cors);
-  }
-  return null;
-}
+/* 🗑 2026-12-17 공용 통과 문구(AGENT_PASS · X-Agent-Pass)를 없앴다 (TD-14 · SEC-04).
+   AI 함수는 전부 로그인 토큰 + 역할로 연다 — `_db.mjs` requireRole. */
 
 export function byteLength(s) {
   return new TextEncoder().encode(s).length;
