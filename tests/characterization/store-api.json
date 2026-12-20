@@ -1,0 +1,399 @@
+[
+  {
+    "body": {
+      "data": {
+        "equipments": [
+          {
+            "id": "e-press3"
+          }
+        ],
+        "site": {
+          "name": "대성정밀"
+        }
+      },
+      "version": 1
+    },
+    "status": 200,
+    "step": "setup 첫 저장"
+  },
+  {
+    "body": {
+      "data": {
+        "equipments": [
+          {
+            "id": "e-press3"
+          }
+        ],
+        "site": {
+          "name": "대성정밀"
+        }
+      },
+      "error": "stale",
+      "message": "다른 기기에서 먼저 바뀌었습니다. 불러온 뒤 다시 저장합니다.",
+      "version": 1
+    },
+    "status": 409,
+    "step": "setup 오래된 판"
+  },
+  {
+    "body": {
+      "data": [
+        {
+          "id": "ph-ok",
+          "ko": "롤러에 손을 넣지 마십시오.",
+          "status": "reviewed"
+        }
+      ],
+      "version": 1
+    },
+    "status": 200,
+    "step": "문구 라이브러리"
+  },
+  {
+    "body": {
+      "data": [
+        {
+          "approved": true,
+          "approvedAt": "<time>",
+          "approvedBy": "kim@daesung.co.kr",
+          "equipmentId": "e-press3",
+          "id": "c-char",
+          "phraseIds": [
+            "ph-ok"
+          ],
+          "quiz": [
+            {
+              "answer": 1,
+              "id": "k1",
+              "options": [
+                "넣는다",
+                "멈추고 뺀다",
+                "모른다"
+              ],
+              "type": "choice"
+            },
+            {
+              "answer": {
+                "r": 10,
+                "x": 40,
+                "y": 60
+              },
+              "id": "k2",
+              "type": "hotspot"
+            }
+          ],
+          "title": "프레스 끼임"
+        }
+      ],
+      "version": 1
+    },
+    "status": 200,
+    "step": "교육 발급"
+  },
+  {
+    "body": {
+      "error": "not_approved",
+      "message": "「프레스 끼임」 — 검수가 끝나지 않은 문구가 안전 지시로 들어갔습니다. 검토를 마친 뒤 발급해 주세요."
+    },
+    "status": 400,
+    "step": "교육 발급 — 검수 안 된 문구"
+  },
+  {
+    "body": {
+      "data": [
+        {
+          "courseId": "c-char",
+          "lang": "km",
+          "learnedAt": "<time>",
+          "quiz": {
+            "answers": [
+              1,
+              1
+            ],
+            "asked": [
+              "k1",
+              "k2"
+            ],
+            "at": "<time>",
+            "attempt": 1,
+            "firstPassed": true,
+            "gradedAt": "<time>",
+            "gradedBy": "server",
+            "passed": true,
+            "responses": [
+              {
+                "pick": 1
+              },
+              {
+                "x": 41,
+                "y": 58
+              }
+            ],
+            "score": 100
+          },
+          "workerId": "W-4821-07"
+        }
+      ],
+      "version": 1
+    },
+    "status": 200,
+    "step": "노동자 응시 — 다 맞음"
+  },
+  {
+    "body": {
+      "data": [
+        {
+          "courseId": "c-char",
+          "lang": "km",
+          "learnedAt": "<time>",
+          "quiz": {
+            "answers": [
+              0,
+              0
+            ],
+            "asked": [
+              "k1",
+              "k2"
+            ],
+            "at": "<time>",
+            "attempt": 2,
+            "firstPassed": true,
+            "gradedAt": "<time>",
+            "gradedBy": "server",
+            "passed": false,
+            "responses": [
+              {
+                "pick": 0
+              },
+              {
+                "x": 90,
+                "y": 5
+              }
+            ],
+            "score": 0
+          },
+          "workerId": "W-4821-07"
+        }
+      ],
+      "version": 2
+    },
+    "status": 200,
+    "step": "노동자 재응시 — 다 틀림"
+  },
+  {
+    "body": {
+      "data": [],
+      "version": 3
+    },
+    "status": 200,
+    "step": "남의 행 끼워 넣기"
+  },
+  {
+    "body": {
+      "courses": {
+        "data": [
+          {
+            "approved": true,
+            "approvedAt": "<time>",
+            "approvedBy": "kim@daesung.co.kr",
+            "equipmentId": "e-press3",
+            "id": "c-char",
+            "phraseIds": [
+              "ph-ok"
+            ],
+            "quiz": [
+              {
+                "answer": 1,
+                "id": "k1",
+                "options": [
+                  "넣는다",
+                  "멈추고 뺀다",
+                  "모른다"
+                ],
+                "type": "choice"
+              },
+              {
+                "answer": {
+                  "r": 10,
+                  "x": 40,
+                  "y": 60
+                },
+                "id": "k2",
+                "type": "hotspot"
+              }
+            ],
+            "title": "프레스 끼임"
+          }
+        ],
+        "version": 1
+      },
+      "progress": {
+        "data": [
+          {
+            "courseId": "c-char",
+            "lang": "km",
+            "learnedAt": "<time>",
+            "quiz": {
+              "answers": [
+                0,
+                0
+              ],
+              "asked": [
+                "k1",
+                "k2"
+              ],
+              "at": "<time>",
+              "attempt": 2,
+              "firstPassed": true,
+              "gradedAt": "<time>",
+              "gradedBy": "server",
+              "passed": false,
+              "responses": [
+                {
+                  "pick": 0
+                },
+                {
+                  "x": 90,
+                  "y": 5
+                }
+              ],
+              "score": 0
+            },
+            "workerId": "W-4821-07"
+          }
+        ],
+        "version": 3
+      }
+    },
+    "status": 200,
+    "step": "노동자 읽기"
+  },
+  {
+    "body": {
+      "courses": {
+        "data": [
+          {
+            "approved": true,
+            "approvedAt": "<time>",
+            "approvedBy": "kim@daesung.co.kr",
+            "equipmentId": "e-press3",
+            "id": "c-char",
+            "phraseIds": [
+              "ph-ok"
+            ],
+            "quiz": [
+              {
+                "answer": 1,
+                "id": "k1",
+                "options": [
+                  "넣는다",
+                  "멈추고 뺀다",
+                  "모른다"
+                ],
+                "type": "choice"
+              },
+              {
+                "answer": {
+                  "r": 10,
+                  "x": 40,
+                  "y": 60
+                },
+                "id": "k2",
+                "type": "hotspot"
+              }
+            ],
+            "title": "프레스 끼임"
+          }
+        ],
+        "version": 1
+      },
+      "library": {
+        "data": [
+          {
+            "id": "ph-ok",
+            "ko": "롤러에 손을 넣지 마십시오.",
+            "status": "reviewed"
+          }
+        ],
+        "version": 1
+      },
+      "orders": {
+        "data": [],
+        "version": 0
+      },
+      "posts": {
+        "data": [],
+        "version": 0
+      },
+      "progress": {
+        "data": [
+          {
+            "courseId": "c-char",
+            "lang": "km",
+            "learnedAt": "<time>",
+            "quiz": {
+              "answers": [
+                0,
+                0
+              ],
+              "asked": [
+                "k1",
+                "k2"
+              ],
+              "at": "<time>",
+              "attempt": 2,
+              "firstPassed": true,
+              "gradedAt": "<time>",
+              "gradedBy": "server",
+              "passed": false,
+              "responses": [
+                {
+                  "pick": 0
+                },
+                {
+                  "x": 90,
+                  "y": 5
+                }
+              ],
+              "score": 0
+            },
+            "workerId": "W-4821-07"
+          }
+        ],
+        "version": 3
+      },
+      "setup": {
+        "data": {
+          "equipments": [
+            {
+              "id": "e-press3"
+            }
+          ],
+          "site": {
+            "name": "대성정밀"
+          }
+        },
+        "version": 1
+      }
+    },
+    "status": 200,
+    "step": "담당자 읽기"
+  },
+  {
+    "rows": [
+      {
+        "account_id": "a4",
+        "action": "phrase.status",
+        "target": "ph-ok:reviewed",
+        "workplace_id": null
+      },
+      {
+        "account_id": "a1",
+        "action": "course.issue",
+        "target": "c-char",
+        "workplace_id": "wp-a"
+      }
+    ],
+    "step": "audit 표"
+  }
+]

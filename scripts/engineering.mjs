@@ -146,6 +146,7 @@ function fileRefs(ctx) {
   for (const p of ctx.reg.policies.items) (p.refs || []).forEach((r) => add(p.id, r));
   for (const q of ctx.reg.qualityGates.items) add(q.id, String(q.tool).split(' ')[0]);
   for (const c of ctx.structure.current) add('structure', c.path);
+  for (const m of ctx.structure.migration || []) [...m.files, ...m.protectedBy].forEach((p) => add('migration ' + m.step, p));
   return refs;
 }
 
@@ -265,7 +266,7 @@ export function renderGuide(ctx) {
 </div><p class="note">숫자는 레지스트리에서 계산합니다. 테스트 통과율 같은 지표는 분모가 레지스트리에 없어 표시하지 않습니다.</p>`],
     ['governance', 'Engineering Governance · 정책', table(pol, [['id', 'ID'], ['name', '정책'], ['purpose', '목적'], ['scope', '범위'], ['status', '상태'], ['verification', '검증'], ['version', '버전'], ['refs', '정본 문서']]) +
       pol.filter((p) => p.rules).map((p) => `<h3 id="${p.id}-rules">${esc(p.id)} ${esc(p.name)} — 규칙</h3>` + table(p.rules, [['id', 'ID'], ['text', '규칙'], ['check', '확인 방식']])).join('')],
-    ['structure', 'Project Directory Structure · 폴더 구조', '<h3>현재</h3>' + table(ctx.structure.current, [['path', '폴더'], ['role', '역할']]) + '<h3>목표 (아직 옮기지 않음)</h3>' + table(ctx.structure.target, [['path', '목표'], ['from', '현재'], ['when', '시기'], ['status', '상태']])],
+    ['structure', 'Project Directory Structure · 폴더 구조', '<h3>현재</h3>' + table(ctx.structure.current, [['path', '폴더'], ['role', '역할']]) + '<h3>목표 (아직 옮기지 않음)</h3>' + table(ctx.structure.target, [['path', '목표'], ['from', '현재'], ['when', '시기'], ['status', '상태']]) + '<h3>이전 대응표 (PH-5)</h3>' + table((ctx.structure.migration || []).map((m) => ({ ...m, files: m.files.join(' · '), protectedBy: m.protectedBy.join(' · ') })), [['step', '걸음'], ['adr', '결정'], ['what', '무엇'], ['files', '바뀌는 파일'], ['protectedBy', '전후로 같아야 하는 검사'], ['dataShape', '데이터 모양']])],
     ['lifecycle', 'Lifecycle Management · 단계', table(R.lifecycle.items, [['id', 'ID'], ['name', '단계'], ['c04', 'C04 게이트'], ['purpose', '목적'], ['entry', '시작 조건'], ['exit', '완료 조건'], ['approval', '승인'], ['skills', 'Skill'], ['gates', 'Gate']])],
     ['requirements', 'Requirements Management · 요구사항', `<p>요구사항 정본은 <code>docs/documentations/40_캡스톤산출물/D04_프로덕트백로그.md</code> 입니다 (스토리 <b>${ctx.ext.requirement.size}</b>개). 레지스트리로 복제하지 않고 ID 존재만 확인합니다. 스토리별 승인·구현·검증 상태 필드는 <span class="undef">미정의</span> — PH-2 에서 연결합니다.</p>`],
     ['architecture', 'Architecture Overview · 구조', `<p>브라우저 화면 → <code>net.js</code>(유일한 서버 호출 창구) → <code>/api</code> 함수 → Neon(docs JSONB 중심) · Blob. 모듈 의존 관계:</p>` + table(R.modules.items.filter((m) => (m.dependsOn || []).length), [['id', '모듈'], ['name', '이름'], ['dependsOn', '의존']])],
