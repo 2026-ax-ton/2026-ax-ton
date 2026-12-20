@@ -9,7 +9,8 @@
 
 const { boot, ok, eq, report, SRC, ROOT } = require('./harness');
 
-const PASS = 'agent-pass-2026';
+/* 🆕 2026-12-17 (TD-14) 통과 문구 대신 로그인 토큰 */
+const TOKEN = 'tok-operator-0001';
 
 /* ── 에이전트를 올린 창을 하나 만든다 ─────────────────────────────── */
 
@@ -20,7 +21,7 @@ const pending = [];
 function open() {
   const t = boot('admin/library.html');
   t.run('assets/agent.js');
-  t.win.sessionStorage.setItem('safety.agentPass', PASS);
+  t.win.sessionStorage.setItem('safety.token.v1', TOKEN);
   t.calls = [];
 
   ['run', 'runLang'].forEach((name) => {
@@ -246,26 +247,34 @@ const phrase = { id: 'p-1', ko: KO, translations: {} };
 }
 
 /* =================================================================
-   9. 통과 문구는 헤더로 가고 저장소에 남지 않는다 (A02 §5.6)
+   9. 로그인 토큰으로 부른다 — 통과 문구는 없다 (🆕 2026-12-17 TD-14)
    ================================================================= */
 {
   const t = open();
   fake(t, pair('កុំដាក់ដៃ', '롤러에 손을 넣지 마십시오.'));
 
   t.win.Agent.runLang(phrase, 'km').then(() => {
-    eq('X-Agent-Pass 헤더로 보낸다', t.calls[0].init.headers['X-Agent-Pass'], PASS);
-    ok('★ 통과 문구를 localStorage 에 쓰지 않는다 (탭을 닫으면 사라져야 한다)',
-      JSON.stringify(t.win.localStorage).indexOf(PASS) === -1);
+    eq('Authorization: Bearer 토큰으로 보낸다', t.calls[0].init.headers.Authorization, 'Bearer ' + TOKEN);
+    ok('★ X-Agent-Pass 헤더는 보내지 않는다', !('X-Agent-Pass' in t.calls[0].init.headers));
   });
+  ok('★ 통과 문구 함수가 없어졌다', typeof t.win.Agent.setPass === 'undefined' && typeof t.win.Agent.hasPass === 'undefined');
 
+  /* 배포 주소에서 로그인이 끊긴 운영자 — 부르지 않고 이유를 준다 */
   const t2 = open();
-  t2.win.sessionStorage.removeItem('safety.agentPass');
-  ok('문구가 없으면 이유를 알려 준다', /통과 문구/.test(t2.win.Agent.blockedReason()));
+  t2.win.sessionStorage.removeItem('safety.token.v1');
+  t2.win.Auth.canServer = () => true;
+  ok('로그인이 없으면 이유를 알려 준다', /로그인/.test(t2.win.Agent.blockedReason()));
   t2.win.Agent.run(phrase, ['km']).then((out) => {
-    eq('문구 없이 부르지 않는다', t2.calls.length, 0);
-    eq('이유를 담아 돌려준다', out.results[0].code, 'pass_required');
+    eq('로그인 없이 부르지 않는다', t2.calls.length, 0);
+    eq('이유를 담아 돌려준다', out.results[0].code, 'login_required');
     ok('★ 버튼을 조용히 숨기는 대신 이유를 준다', !!out.results[0].message);
   });
+
+  /* 제출본(file://)처럼 서버 모드가 아니면 토큰이 없어도 막지 않는다 */
+  const t3 = open();
+  t3.win.sessionStorage.removeItem('safety.token.v1');
+  t3.win.Auth.canServer = () => false;
+  eq('★ 서버 모드가 아니면(제출본) 로그인 때문에 막지 않는다', t3.win.Agent.blockedReason(), '');
 }
 
 /* =================================================================
@@ -409,6 +418,12 @@ const phrase = { id: 'p-1', ko: KO, translations: {} };
     });
   };
 
+  /* ★ 시간을 재는 부분은 이 파일의 동기 준비(jsdom 창 수십 개)가 다 끝난 뒤에 돌린다.
+     먼저 출발시키면 뒤 묶음이 창을 만드는 동안 이벤트 루프가 막혀 0·400·800ms 타이머가
+     한꺼번에 터지고, 간격이 짧게 재진다 (2026-12-07 새 clone 에서 632ms 로 실패 — 부하에 따라 흔들림). */
+  const t3 = open();
+  fake(t3, pair('x', '롤러에 손을 넣지 마십시오.'));
+  pending.push(new Promise((r) => setTimeout(r, 0)).then(() => Promise.all([
   t2.win.Agent.run(phrase, ['km', 'vi', 'ne', 'th']).then(() => {
     eq('언어 4개가 전부 출발했다', started.length, 4);
     const span = started[started.length - 1].at - started[0].at;
@@ -416,15 +431,16 @@ const phrase = { id: 'p-1', ko: KO, translations: {} };
       span >= t2.win.Agent.STAGGER_MS * 2, span + 'ms');
     ok('그래도 전체는 몇 초 안에 끝난다 (줄 세우는 것이 아니다)',
       span < t2.win.Agent.STAGGER_MS * 6, span + 'ms');
-  });
+  }),
 
   /* 한 언어만 돌릴 때는 기다리지 않는다 */
-  const t3 = open();
-  fake(t3, pair('x', '롤러에 손을 넣지 마십시오.'));
-  const before = Date.now();
-  t3.win.Agent.runLang(phrase, 'km').then(() => {
-    ok('한 언어는 곧바로 출발한다', Date.now() - before < t3.win.Agent.STAGGER_MS);
-  });
+  (function () {
+    const before = Date.now();
+    return t3.win.Agent.runLang(phrase, 'km').then(() => {
+      ok('한 언어는 곧바로 출발한다', Date.now() - before < t3.win.Agent.STAGGER_MS);
+    });
+  })(),
+  ])));
 }
 
 /* =================================================================

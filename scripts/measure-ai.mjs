@@ -7,11 +7,13 @@
        node scripts/measure-ai.mjs 3          앞 3개만
        node scripts/measure-ai.mjs "직접 쓴 문구"
 
-   통과 문구는 **대화나 명령줄에 남기지 않는다.** 저장소 루트에 `.env.local` 을
-   만들고 아래 두 줄을 적는다 (`.gitignore` 가 `.env.*` 를 막는다):
+   🆕 2026-12-17 (TD-14) 공용 통과 문구가 없어졌다 — **운영자 계정으로 로그인**해서 부른다.
+   아이디·비밀번호는 **대화나 명령줄에 남기지 않는다.** 저장소 루트 `.env.local` 에
+   사람이 직접 아래 세 줄을 적는다 (`.gitignore` 가 `.env.*` 를 막는다):
 
-       AGENT_PASS=<Vercel 에 넣은 통과 문구>
-       BASE_URL=https://2026-ax-ton-git-feat-agent-prd-v1-a-636a.vercel.app
+       BASE_URL=<미리보기 또는 배포 주소>
+       OPER_USER_ID=<운영자 계정 아이디>
+       OPER_PW=<그 비밀번호>
 
    ★ 판정은 사람이 한다. 이 스크립트는 저장하지 않고 화면에 찍기만 한다.
    ★ 에이전트와 **같은 절차**를 돈다 (번역 → 역번역 → 대조 → 재시도 2회 → 올림).
@@ -43,12 +45,33 @@ function readEnvLocal() {
 
 const env = { ...readEnvLocal(), ...process.env };
 const BASE = (env.BASE_URL || '').replace(/\/$/, '');
-const PASS = env.AGENT_PASS || '';
+const OPER_ID = env.OPER_USER_ID || '';
+const OPER_PW = env.OPER_PW || '';
 
-if (!BASE || !PASS) {
-  console.error('BASE_URL 과 AGENT_PASS 가 필요하다. 위 주석대로 .env.local 을 만든다.');
+if (!BASE || !OPER_ID || !OPER_PW) {
+  console.error('BASE_URL · OPER_USER_ID · OPER_PW 가 필요하다. 위 주석대로 .env.local 을 만든다.');
   process.exit(1);
 }
+
+/* 운영자로 한 번 로그인해 토큰을 받는다. 토큰·비밀번호는 찍지 않는다 */
+async function login() {
+  const res = await fetch(`${BASE}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', origin: BASE },
+    body: JSON.stringify({ userId: OPER_ID, pw: OPER_PW }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status !== 200 || !data.token) {
+    console.error('운영자 로그인 실패 (' + res.status + ' ' + (data.error || '') + ')');
+    process.exit(1);
+  }
+  if (!data.user || data.user.role !== 'operator') {
+    console.error('운영자 계정이 아니다 — AI 번역은 운영자만 부른다 (TD-14).');
+    process.exit(1);
+  }
+  return data.token;
+}
+const TOKEN = await login();
 
 /* ── 화면이 쓰는 대조 판정을 그대로 쓴다 ──────────────────────────── */
 
@@ -89,7 +112,7 @@ async function call(route, body) {
   const t0 = Date.now();
   const res = await fetch(`${BASE}/api/${route}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', origin: BASE, 'x-agent-pass': PASS },
+    headers: { 'content-type': 'application/json', origin: BASE, authorization: 'Bearer ' + TOKEN },
     body: JSON.stringify(body),
   });
   const ms = Date.now() - t0;
