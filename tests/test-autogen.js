@@ -453,6 +453,13 @@ function fakeQuestions(body) {
     ok('★★ 사진이 data URL 이 아니면(외부 주소) 쓰지 않고 도해로 간다', f4 && !f4.querySelector('img'));
   }
 
+  /* 🆕 2026-12-09 ★ 서버가 승인을 다시 볼 수 있게 판정·검토 표시를 교육에 담는다 (T05 · D-061) */
+  {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../src/admin/autogen.js'), 'utf8');
+    ok('★ 위험요소에 담당자 판정(judged)을 담는다', src.includes("judged: state.judge[raw.id] || ''") && src.includes('judged: h.judged'));
+    ok('★ AI 작성 문항 검토 표시(aiReviewed)를 담는다', src.includes("aiReviewed: aiWrittenCount() > 0 && $('ag-reviewed').checked"));
+  }
+
   report('AI로 교육 만들기 — 설비 원천 · 위험요소→문항 · 검토 발급 (PRD-AD-08 · 2026-11-11)');
 })();
 

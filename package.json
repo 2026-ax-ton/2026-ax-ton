@@ -15,5 +15,9 @@
   "dependencies": {
     "@neondatabase/serverless": "1.2.0",
     "@vercel/blob": "2.8.2"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "jsdom": "30.0.1"
   }
 }

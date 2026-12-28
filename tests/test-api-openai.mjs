@@ -14,6 +14,9 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const { ok, eq, has, report } = require('./harness');
 
+/* 🆕 2026-12-18 (TD-15) 페이지를 열기 전에 DNS 로 공개 IP 인지 본다 — 검사는 가짜 DNS (네트워크 안 부름) */
+(await import('../api/_images.mjs')).setLookupForTest(async () => [{ address: '93.184.216.34', family: 4 }]);
+
 const db = await import('../api/_db.mjs');
 const shared = await import('../api/_shared.mjs');
 const authLib = await import('../api/_auth.mjs');

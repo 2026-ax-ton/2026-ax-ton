@@ -117,6 +117,7 @@
         id: raw.id, part: it.part, hazard: it.hazard, risk: it.risk, partEn: raw.partEn || '',
         official: raw.official ? { code: raw.official.code, section: raw.official.section } : null,
         specific: !!raw.specific, status: raw.status,
+        judged: state.judge[raw.id] || '',   // 🆕 2026-12-09 담당자 판정 — 서버가 「확인 필요」 판정을 다시 본다 (T05 · D-061)
         sources: (raw.sources || []).map(function (s) { return { title: s.title, url: s.url, host: s.host }; }),
         answer: m ? placed(m).answer : null,
         box: m ? placed(m).box : null
@@ -1038,7 +1039,7 @@
       photo: usesPhoto ? (state.coursePhoto || state.keepPhoto) : '',
       /* 문항 ↔ 위험요소 추적 — 서버(api/_courses.mjs)가 equipmentId·hazardId 를 맞춰 본다 */
       hazards: includedHazards().map(function (h) {
-        return { id: h.id, equipmentId: e.id, part: h.part, hazard: h.hazard, risk: h.risk, status: h.status, official: h.official, specific: h.specific, box: h.box, sources: h.sources };
+        return { id: h.id, equipmentId: e.id, part: h.part, hazard: h.hazard, risk: h.risk, status: h.status, judged: h.judged, official: h.official, specific: h.specific, box: h.box, sources: h.sources };
       }),
       rulesVersion: (state.quiz && (state.quiz.rulesVersion || (state.quiz.plan && state.quiz.plan.rulesVersion))) || '',
       aiDraft: {
@@ -1046,6 +1047,8 @@
         items: aiItems().length, checks: aiItems().filter(function (i) { return i.status !== 'ok'; }).length,
         mapped: state.guided ? state.guided.mapped.length : 0,
         questions: quiz.length, aiWritten: aiWrittenCount(), excluded: (state.quiz.excluded || []).length,
+        /* 🆕 2026-12-09 「AI 작성 문항 검토」 표시 — 서버가 다시 본다 (T05 · D-061) */
+        aiReviewed: aiWrittenCount() > 0 && $('ag-reviewed').checked,
         review: reviewRecord()
       }
     };
