@@ -273,12 +273,6 @@ __HAZARD_RULES__
   /* AI 버튼을 살린다. 서버 대신 공급사를 직접 부를 수 있게 됐다 */
   Net.aiReady = function () { return true; };
 
-  /* 통과 문구는 **우리 서버**가 보는 값이다 (A02 §5.6). 제출본에는 그 서버가
-     없으니 물어볼 이유도 없다 — 현장에서 긴 문구를 타이핑하게 만들지 않는다.
-     키 자체가 이미 파일에 있어서, 문구를 더 받아도 막아 주는 것이 없다. */
-  try {
-    if (!sessionStorage.getItem('safety.agentPass')) {
-      sessionStorage.setItem('safety.agentPass', '제출본');
-    }
-  } catch (e) { /* 저장을 막은 브라우저 — 운영자가 직접 입력하면 된다 */ }
+  /* (2026-12-17) 예전에는 여기서 운영자 통과 문구를 채웠다. 통과 문구가 없어졌고(TD-14),
+     제출본(file://)은 로그인 토큰을 보지 않으므로(agent.js needsLogin) 할 일이 없다. */
 }());
