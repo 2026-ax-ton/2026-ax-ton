@@ -13,6 +13,7 @@ create table if not exists courses (
   approved_by   text,                          -- 서버가 적은 발급자 user_id (D-061)
   approved_at   timestamptz,                   -- 서버가 적은 발급 시각 (D-061)
   body          jsonb not null,                -- 교육 1건 전체 (상한 D-048)
+  position      int not null default 0,        -- docs 목록 안 순서 (화면 순서를 지킨다)
   version       int not null default 1,        -- 행마다 판 — 내용이 바뀔 때만 오른다
   updated_at    timestamptz default now(),
   primary key (workplace_id, id)

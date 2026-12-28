@@ -41,7 +41,7 @@ async function put(key, data, baseVersion) {
   }));
   return res.status;
 }
-const table = () => sql`select id, status, approved_by, approved_at, body, version from courses order by id`;
+const table = () => sql`select id, status, approved_by, approved_at, body, position, version from courses order by id`;
 const docCourses = async () => ((await sql`select data from docs where key = ${'courses'}`)[0] || {}).data || [];
 
 const log = console.log; console.log = () => {};
@@ -54,6 +54,7 @@ console.log = log;
 /* ① */
 let rows = await table();
 eq('발급 저장 200', s1, 200);
+eq('★ 목록 순서를 position 에 남긴다', rows.map((r) => r.position).join(','), '0,1');
 eq('★ 교육 2건 → 표 2행', rows.map((r) => r.id).join(','), 'c-1,c-2');
 eq('미발급은 draft · 발급은 issued', rows.map((r) => r.status).join(','), 'draft,issued');
 eq('★ 발급자는 서버가 적은 값 (토큰의 사람, D-061)', rows[1].approved_by, 'kim@daesung.co.kr');
