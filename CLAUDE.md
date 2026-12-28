@@ -362,7 +362,7 @@ Store.progress.update(function (list) {        // 읽기 → 고치기 → 저�
   `package.json` 도 `node_modules` 도 없습니다. 서버 함수(`api/`)가 쓰는 것만
   **저장소 루트 `package.json`** 에 두고, 지금 들어 있는 것은 **`@neondatabase/serverless` · `@vercel/blob` 둘**입니다 (둘 다 버전 고정, 실제로 부를 때만 불러온다).
   **셋으로 늘리기 전에 사용자에게 왜 필요한지 말하세요.**
-  검사 도구 `jsdom` 은 🆕 2026-12-07 부터 루트 `package.json` 의 **`devDependencies` 하나**(버전 고정)입니다 (C06 D-057) — `npm ci && npm test` 로 어디서든 재현됩니다
+  검사 도구 `jsdom` 은 🆕 2026-12-07 부터 루트 `package.json` 의 **`devDependencies`**(버전 고정)입니다 (C06 D-057). 🆕 2026-12-28 실제 Postgres 시험용 **PGlite** 가 더해져 검사 도구는 2개입니다 (C06 D-068) — `npm ci && npm test` 로 어디서든 재현됩니다
   - **루트 `package.json` 에 `"type": "module"` 을 넣지 마세요.** 넣으면 `tests/*.js`(CommonJS)가
     전부 깨집니다. 서버 함수는 `.mjs` 확장자로 이미 구분돼 있습니다
 - **`innerHTML` 금지.** 사용자가 넣은 문자열은 `textContent` 로만 넣습니다 (`UI.el` 사용).

@@ -44,8 +44,8 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <section id="s-overview"><h2>1. Project Overview · 프로젝트 개요</h2>
 <p><b>SAFE-LANG</b> — 이주노동자 안전교육 이해도 검증 플랫폼. 정적 HTML + 바닐라 JS(<code>src/</code>, 의존성 0) · Vercel 서버 함수(<code>api/</code>) · Neon Postgres · Vercel Blob.</p>
 <div class="cards">
-<div><b>23</b>모듈</div><div><b>15</b>인터페이스</div><div><b>66</b>요구사항 (D04 US)</div><div><b>52</b>설계 결정 (C06)</div>
-<div><b>3</b>미해결 P0</div><div><b>18</b>미해결 위험·부채</div><div><b>12/18</b>자동 Quality Gate</div><div><b>15/20</b>Phase 0 DoD Pass</div>
+<div><b>23</b>모듈</div><div><b>15</b>인터페이스</div><div><b>66</b>요구사항 (D04 US)</div><div><b>53</b>설계 결정 (C06)</div>
+<div><b>3</b>미해결 P0</div><div><b>17</b>미해결 위험·부채</div><div><b>12/18</b>자동 Quality Gate</div><div><b>15/20</b>Phase 0 DoD Pass</div>
 </div><p class="note">숫자는 레지스트리에서 계산합니다. 테스트 통과율 같은 지표는 분모가 레지스트리에 없어 표시하지 않습니다.</p>
 </section>
 <section id="s-governance"><h2>2. Engineering Governance · 정책</h2>
@@ -127,7 +127,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <tr id="" data-status="Proposed"><td>tests/unit · tests/integration</td><td>tests/test-*</td><td><a href="#PH-7">PH-7</a> (<a href="#TD-17">TD-17</a>)</td><td>Proposed</td></tr>
 <tr id="" data-status="Approved"><td>db/migrations/00N_*.sql (courses · course_versions · attempts · ai_jobs)</td><td>docs JSONB 의 courses·progress 키 (setup·posts·orders 는 그대로 — D-063)</td><td><a href="#PH-6">PH-6</a> (<a href="#TD-08">TD-08</a>·<a href="#TD-09">TD-09</a> · C2·C3) · <a href="#PH-8">PH-8</a> (<a href="#TD-11">TD-11</a> · D1)</td><td>Approved</td></tr>
 </tbody></table><h3>이전 대응표 (PH-5)</h3><table><thead><tr><th>걸음</th><th>결정</th><th>무엇</th><th>바뀌는 파일</th><th>전후로 같아야 하는 검사</th><th>데이터 모양</th></tr></thead><tbody>
-<tr id="" data-status=""><td>C1</td><td>-</td><td>실제 Postgres 통합 시험 (<a href="#TD-17">TD-17</a>) — 가짜 SQL 대신 같은 시나리오를 실제 DB 로</td><td>tests/fake-sql.mjs · api/_db.mjs</td><td>tests/test-characterization-api.mjs · tests/test-api-store.mjs</td><td>없음</td></tr>
+<tr id="" data-status="Done"><td>C1</td><td>-</td><td>실제 Postgres 통합 시험 (<a href="#TD-17">TD-17</a>) — 가짜 SQL 대신 같은 시나리오를 실제 DB 로</td><td>tests/fake-sql.mjs · tests/real-sql.mjs</td><td>tests/test-characterization-api.mjs · tests/test-api-store.mjs</td><td>없음</td></tr>
 <tr id="" data-status=""><td>C2</td><td>D-063</td><td>courses → courses 표 (이중 기록 → 백필 → 읽기 전환 → docs 쓰기 중단, 걸음마다 PR)</td><td>db/migrations · api/store.mjs · api/_merge.mjs · api/_courses.mjs · tests/fake-sql.mjs</td><td>tests/test-characterization-api.mjs · tests/test-api-store.mjs · tests/test-course-size.mjs</td><td>새 표 — 시작 전 확인</td></tr>
 <tr id="" data-status=""><td>C3</td><td>D-064</td><td>progress → course_versions · attempts (progress 는 마지막 응시로 계산해 그대로 내보냄)</td><td>db/migrations · api/store.mjs · api/_grade.mjs · api/_merge.mjs · src/worker/quiz.js</td><td>tests/test-characterization-api.mjs · tests/test-api-store.mjs · tests/test-quiz.js · tests/test-orbit-quiz.js · tests/test-proof.js</td><td>새 표 2개 + 기기가 courseVersion·attempt id 를 보냄 — 시작 전 확인</td></tr>
 <tr id="" data-status="Done"><td>C4</td><td>-</td><td>미전송 대기열을 사용자별로 (<a href="#TD-24">TD-24</a>)</td><td>src/assets/store.js · src/assets/auth.js</td><td>tests/test-characterization-surface.js · tests/test-sync-client.js · tests/test-offline.js · tests/test-auth-client.js · tests/test-outbox-parked.js</td><td>새 저장 키 safety.parked.v1 — 확인 받음 2026-12-28</td></tr>
@@ -237,7 +237,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 </tbody></table>
 </section>
 <section id="s-decisions"><h2>10. Architecture Decisions · 설계 결정</h2>
-<p>정본: <code>docs/documentations/00_개발컨벤션/C06_결정기록.md</code> — 결정 <b>52</b>개 (D-067 가 최신). 미해결 결정 목록 필드는 <span class="undef">미정의</span>.</p>
+<p>정본: <code>docs/documentations/00_개발컨벤션/C06_결정기록.md</code> — 결정 <b>53</b>개 (D-068 가 최신). 미해결 결정 목록 필드는 <span class="undef">미정의</span>.</p>
 </section>
 <section id="s-eng-agents"><h2>11. Engineering Agent Catalog</h2>
 <table><thead><tr><th>ID</th><th>Agent</th><th>책임</th><th>권한</th><th>입력</th><th>출력</th><th>Skill</th><th>상태</th></tr></thead><tbody>
@@ -418,7 +418,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <tr id="TD-14" data-status="Resolved"><td><a href="#TD-14">TD-14</a></td><td>AI API 접근 권한 계정 기반 통합</td><td>P1</td><td>Resolved</td><td><a href="#MOD-15">MOD-15</a></td><td><a href="#PH-6">PH-6</a></td><td>2026-12-17 AI 함수 전부가 로그인 토큰 + 역할 (api/_db.mjs requireRole): 번역·역번역 운영자, 교육 자동 생성 담당자. 운영자 화면 통과 문구 칸 삭제, agent.js 는 Auth.token 을 보내고 서버 모드에서 토큰이 없으면 이유를 보인다(제출본은 해당 없음). 남은 것: Vercel 환경변수 AGENT_PASS 삭제(사용자 작업)</td><td>심층분석 T14</td></tr>
 <tr id="TD-15" data-status="Resolved"><td><a href="#TD-15">TD-15</a></td><td>외부 URL 수집 보안 강화</td><td>P1</td><td>Resolved</td><td><a href="#MOD-16">MOD-16</a></td><td><a href="#PH-6">PH-6</a></td><td>2026-12-18 <a href="#RSK-05">RSK-05</a> 와 같음 — api/_images.mjs publicHost·safeUrl·bytes, tests/test-api-images.mjs +27 (81건). 남은 것: DNS 리바인딩은 ponytail 주석으로 표시</td><td>심층분석 T15</td></tr>
 <tr id="TD-16" data-status="Open"><td><a href="#TD-16">TD-16</a></td><td>감사 로그·운영 모니터링</td><td>P1</td><td>Open</td><td><a href="#MOD-13">MOD-13</a><br><a href="#MOD-19">MOD-19</a></td><td><a href="#PH-9">PH-9</a></td><td></td><td>심층분석 T16</td></tr>
-<tr id="TD-17" data-status="Open"><td><a href="#TD-17">TD-17</a></td><td>실제 DB 동시성·통합 테스트 (지금은 Mock SQL)</td><td>P1</td><td>Open</td><td><a href="#MOD-20">MOD-20</a></td><td><a href="#PH-7">PH-7</a></td><td></td><td>심층분석 T17</td></tr>
+<tr id="TD-17" data-status="Resolved"><td><a href="#TD-17">TD-17</a></td><td>실제 DB 동시성·통합 테스트 (지금은 Mock SQL)</td><td>P1</td><td>Resolved</td><td><a href="#MOD-20">MOD-20</a></td><td><a href="#PH-7">PH-7</a></td><td>C06 D-068 · tests/real-sql.mjs (PGlite + db/migrations) · tests/test-characterization-api.mjs (가짜·실제 둘 다 같은 기준 파일, 실제 DB 동시 저장 CAS) · 남은 것: 여러 연결 병렬·Neon 드라이버는 Neon 개발 브랜치에서 (사용자 결정 뒤)</td><td>심층분석 T17</td></tr>
 <tr id="TD-18" data-status="Open"><td><a href="#TD-18">TD-18</a></td><td>모바일·공용 단말·오프라인 시험</td><td>P1</td><td>Open</td><td></td><td><a href="#PH-7">PH-7</a></td><td></td><td>심층분석 T18</td></tr>
 <tr id="TD-19" data-status="Open"><td><a href="#TD-19">TD-19</a></td><td>검증된 안전 지식 DB와 RAG</td><td>P2</td><td>Open</td><td></td><td><a href="#PH-8">PH-8</a></td><td></td><td>심층분석 T19</td></tr>
 <tr id="TD-20" data-status="Open"><td><a href="#TD-20">TD-20</a></td><td>안전 지식 피드백·개선 체계</td><td>P2</td><td>Open</td><td></td><td><a href="#PH-8">PH-8</a></td><td></td><td>심층분석 T20</td></tr>
@@ -459,7 +459,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <tr id="B1" data-status="Done"><td>B1</td><td>B</td><td><a href="#PH-2">PH-2</a> 모듈 상세화 (dependsOn·tests·중복 목록)</td><td>chore/ph2-module-analysis</td><td>1</td><td>A</td><td>모든 MOD 필드 채움</td><td>Done</td></tr>
 <tr id="B2" data-status="Done"><td>B2</td><td>B</td><td><a href="#PH-3">PH-3</a>·4 목표 설계 ADR 4건 (D-063~D-066) — 과제 자체는 C2·C3·C5·D1 에서 해결</td><td>docs/ph4-to-be-design</td><td>4</td><td>B1</td><td>C06 ADR 4건 사용자 승인</td><td>Done</td></tr>
 <tr id="B3" data-status="Done"><td>B3</td><td>B</td><td><a href="#PH-5">PH-5</a> Characterization Test + 이전 대응표</td><td>test/ph5-characterization</td><td>2</td><td>B2</td><td>이전 대상 모듈마다 동작 고정 테스트</td><td>Done</td></tr>
-<tr id="C1" data-status="Planned"><td>C1</td><td>C</td><td><a href="#TD-17">TD-17</a> 실제 Postgres 통합 테스트 (앞당김)</td><td>test/td17-real-db</td><td>3</td><td>U2</td><td>CAS·채점·발급을 실제 DB 로 확인</td><td>Planned</td></tr>
+<tr id="C1" data-status="Done"><td>C1</td><td>C</td><td><a href="#TD-17">TD-17</a> 실제 Postgres 통합 테스트 (앞당김)</td><td>test/td17-real-db</td><td>3</td><td>U2</td><td>CAS·채점·발급을 실제 DB 로 확인</td><td>Done</td></tr>
 <tr id="C2" data-status="Planned"><td>C2</td><td>C</td><td><a href="#TD-08">TD-08</a> 관계형 테이블 + docs JSONB 이전 (이중 기록→백필→전환)</td><td>feat/td08-relational-*</td><td>5</td><td>B2·C1</td><td>데이터 모양 변경 — 시작 전 확인</td><td>Planned</td></tr>
 <tr id="C3" data-status="Planned"><td>C3</td><td>C</td><td><a href="#TD-09">TD-09</a> 문항 버전·응시 이력 분리 (정답 재생 위험 완화 포함)</td><td>feat/td09-attempts</td><td>5</td><td>C2</td><td>데이터 모양 변경 — 시작 전 확인</td><td>Planned</td></tr>
 <tr id="C4" data-status="Done"><td>C4</td><td>C</td><td><a href="#TD-24">TD-24</a> 사용자별 미전송 큐 보존</td><td>fix/td24-outbox-per-user</td><td>4</td><td>-</td><td>데이터 모양 변경 — 시작 전 확인</td><td>Done</td></tr>
@@ -475,7 +475,7 @@ ul.bad li{color:#b00020}ul.warn li{color:#8a5a00}tr.hide{display:none}:target{ba
 <tr id="E4" data-status="Planned"><td>E4</td><td>E</td><td><a href="#TD-21">TD-21</a> 사업장 1곳 PoC, 교육 효과 측정</td><td>(운영)</td><td>5</td><td>E1·E2·U7</td><td>PoC 보고</td><td>Planned</td></tr>
 </tbody></table><h3>사용자 작업·결정</h3><table><thead><tr><th>ID</th><th>내용</th><th>언제까지</th><th>상태</th></tr></thead><tbody>
 <tr id="U1" data-status="Open"><td>U1</td><td>운영 Neon 시연 계정 삭제 (A04 7-8) → <a href="#TD-01">TD-01</a> Resolved</td><td>묶음 A 중</td><td>Open</td></tr>
-<tr id="U2" data-status="Open"><td>U2</td><td>통합 테스트용 DB: Neon 개발 브랜치 또는 로컬 Postgres</td><td>C1 전</td><td>Open</td></tr>
+<tr id="U2" data-status="Done"><td>U2</td><td>통합 테스트용 DB: Neon 개발 브랜치 또는 로컬 Postgres</td><td>C1 전</td><td>Done</td></tr>
 <tr id="U3" data-status="Open"><td>U3</td><td>Level 4·5 두 번째 승인자 (ruleset 승인 0→1)</td><td>묶음 C 전 권장</td><td>Open</td></tr>
 <tr id="U4" data-status="Open"><td>U4</td><td>Vercel 함수 12개 한도 (현재 11개): 기존 함수에 묶기 vs Pro</td><td>D1 전</td><td>Open</td></tr>
 <tr id="U5" data-status="Open"><td>U5</td><td>AI 실측 비용 허용 범위</td><td>D2 전</td><td>Open</td></tr>
