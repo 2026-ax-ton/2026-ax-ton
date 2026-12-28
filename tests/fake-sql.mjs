@@ -54,6 +54,17 @@ export function makeDb() {
       else data.library.push({ id, data: parsed, version: 1 });
       return Promise.resolve([{ version: data.library.find((r) => r.id === id).version }]);
     }
+    if (q.startsWith('insert into courses')) {
+      /* 🆕 C2 이중 기록 (D-063) — data.coursesFail 이면 던진다 (저장은 그대로여야 한다) */
+      if (data.coursesFail) return Promise.reject(new Error('courses down'));
+      const [workplace_id, id, status, approved_by, approved_at, body] = vals;
+      const all = (data.courses = data.courses || []);
+      const row = all.find((r) => r.workplace_id === workplace_id && r.id === id);
+      if (row && row.body === body) return Promise.resolve([]);
+      if (row) Object.assign(row, { status, approved_by, approved_at, body, version: row.version + 1 });
+      else all.push({ workplace_id, id, status, approved_by, approved_at, body, version: 1 });
+      return Promise.resolve([{ version: 1 }]);
+    }
     if (q.startsWith('insert into audit')) {
       /* 🆕 T06 — 기록이 실패해도 저장은 된다: data.auditFails 면 던진다 */
       if (data.auditFails) return Promise.reject(new Error('audit down'));

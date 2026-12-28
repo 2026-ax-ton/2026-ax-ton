@@ -23,6 +23,7 @@ import { mergeList, canReplaceDoc, LIST_KEYS, DOC_KEYS } from './_merge.mjs';
 import { firstCourseProblem, firstApprovalProblem, stampApproval } from './_courses.mjs';
 import { gradeIncoming } from './_grade.mjs';
 import { phraseEvents, issueEvents, writeAudit } from './_audit.mjs';
+import { mirrorCourses } from './_tables.mjs';
 
 export const config = { maxDuration: 30 };
 
@@ -211,6 +212,12 @@ async function pushOnce(sql, account, key, incoming, baseVersion, cors) {
 
   /* 🆕 2026-12-14 발급은 audit 에 남긴다 — 저장이 된 뒤에만 (심층분석 T06 · _audit.mjs) */
   if (key === 'courses') await writeAudit(sql, account, issueEvents(base, merged));
+
+  /* 🆕 2026-12-28 교육을 courses 표에도 쓴다 — 이중 기록 (C06 D-063 · C2). docs 가 원본이라 실패해도 저장은 그대로 */
+  if (key === 'courses') {
+    try { await mirrorCourses(sql, account.workplace_id, merged); }
+    catch (err) { log({ route: 'store/mirror', key, status: 500, err: String(err && err.message || err).slice(0, 120) }); }
+  }
 
   return json(200, {
     data: readFilter(key, account, saved[0].data), version: saved[0].version,
