@@ -20,7 +20,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
   has('되묻지 말라고 지시한다', c, '되묻지 말고');
   // 이어서 하려면 어디를 봐야 하는지가 적혀 있어야 한다
   has('이어갈 자리를 가리킨다', c, '지난 세션이 끝난 자리');
-  has('devlog 를 배경으로 쓴다', c, 'docs/devlog/byeonsoyun.md');
+  has('devlog 를 배경으로 쓴다', c, 'docs/devlog/yesol.md');
   has('"docs 보고 바로 진행" 도 같은 절차다', c, 'docs 보고 바로 진행해줘');
   has('회귀 검사 돌리는 법이 있다', c, 'tests/run-all.js');
   has('맨 위 하나만 제안한다', c, '맨 위 것 하나');
@@ -29,10 +29,12 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
   has('제품 원칙 주석을 함부로 지우지 못하게 한다', c, '지워야 할 것 같으면 먼저 사용자에게');
   has('브랜치 확인 절차가 남아 있다', c, 'git branch --show-current');
 
-  // ★ 개인 개발 전환이 반영돼 있는가 — 포지션을 되물으면 작업이 시작되지 않는다
-  has('개인 개발임을 밝힌다', c, '개인 개발');
+  // ★ 1인 개발이 반영돼 있는가 — 포지션을 되물으면 작업이 시작되지 않는다
+  // (2026-12-07 변소윤 이탈 → yesol 1인. 작업 브랜치는 작업마다 develop 에서 새로 딴다)
+  has('1인 개발임을 밝힌다', c, '개발·배포·운영은 yesol 한 사람이 합니다');
   has('포지션 확인 절차를 하지 않는다고 못 박는다', c, '포지션(P1~P4) 확인 절차를 하지 않습니다');
-  has('브랜치가 하나로 정해져 있다', c, 'feature/byeonsoyun');
+  has('작업 브랜치 규칙이 정해져 있다', c, '작업마다 `develop` 에서 새 브랜치');
+  has('★ 공통 입구 AGENTS.md 를 함께 읽는다 (Phase 0)', c, '@AGENTS.md');
 
   // 옛 표현이 남아 있지 않은지
   ok('"껍데기인지" 라는 옛 안내가 사라졌다', !c.includes('껍데기인지 만들다 만 것인지'));

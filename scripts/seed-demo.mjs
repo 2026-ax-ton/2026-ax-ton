@@ -41,7 +41,7 @@ const DEMO_JOIN_CODE = 'DEMO-4821';   // 시연 사업장 가입 코드 (workpla
 
 /* ── .env.local 읽기 (의존성 0 — measure-ai.mjs 와 같은 방식) ──────── */
 
-function readEnvLocal() {
+export function readEnvLocal() {
   const p = path.join(ROOT, '.env.local');
   if (!fs.existsSync(p)) return {};
   const out = {};

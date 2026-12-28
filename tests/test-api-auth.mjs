@@ -28,6 +28,10 @@ const signupWp = await import('../api/auth/_signup-workplace.mjs');
 
 const ORIGIN = 'https://2026-ax-ton.vercel.app';
 
+/* 「원문이 없다」를 찾을 비밀번호. 해시·salt·토큰은 무작위 16진수라 '1234' 같은 숫자는
+   우연히 들어 있을 수 있다 (실제로 전체 실행에서 가끔 깨졌다 — TD-23). 16진수에 없는 글자를 넣는다 */
+const KIM_PW = '원문-비번-kim';
+
 function setEnv(extra) {
   Object.assign(process.env, {
     ALLOWED_ORIGIN: ORIGIN,
@@ -175,7 +179,7 @@ let workplaceId = '';
 {
   const res = await signupWp.handle(post({
     siteName: '대성정밀', sizeBand: '10~49인',
-    userId: 'kim@daesung.co.kr', pw: '1234', name: '김현수', title: '생산팀장',
+    userId: 'kim@daesung.co.kr', pw: KIM_PW, name: '김현수', title: '생산팀장',
   }));
   const b = await body(res);
 
@@ -193,13 +197,13 @@ let workplaceId = '';
   ok('★ 가입 코드에 헷갈리는 글자(0·O·1·I·L)가 없다', !/[0O1IL]/.test(joinCode), joinCode);
 
   const acc = fake.data.accounts[0];
-  ok('★ DB에 비밀번호 원문이 없다', JSON.stringify(acc).indexOf('1234') === -1, JSON.stringify(acc));
+  ok('★ DB에 비밀번호 원문이 없다', JSON.stringify(acc).indexOf(KIM_PW) === -1, JSON.stringify(acc));
   eq('해시는 128자', String(acc.pw_hash).length, 128);
   eq('salt 는 32자', String(acc.pw_salt).length, 32);
 
   const flat = JSON.stringify(b);
   ok('★ 응답에 비밀번호 관련 값이 하나도 없다',
-    flat.indexOf('pw_hash') === -1 && flat.indexOf('pw_salt') === -1 && flat.indexOf('1234') === -1);
+    flat.indexOf('pw_hash') === -1 && flat.indexOf('pw_salt') === -1 && flat.indexOf(KIM_PW) === -1);
 
   /* 토큰은 지문만 저장된다 */
   const s = fake.data.sessions[0];
@@ -521,7 +525,7 @@ let workerToken = '';
 
 {
   const all = logs.join('\n');
-  ok('★ 로그에 비밀번호가 없다', all.indexOf('1234') === -1);
+  ok('★ 로그에 비밀번호가 없다', all.indexOf(KIM_PW) === -1 && all.indexOf('1234') === -1);
   ok('★ 로그에 토큰이 없다', adminToken ? all.indexOf(adminToken) === -1 : true);
   ok('★ 로그에 아이디가 없다', all.indexOf('kim@daesung.co.kr') === -1);
   ok('로그는 한 줄 JSON 이다', logs.every((l) => {

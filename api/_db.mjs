@@ -71,13 +71,24 @@ export async function authed(sql, request) {
   return accountFromToken(sql, bearer(request));
 }
 
-/** 담당자(`admin`)만 통과시킨다 — AI 교육 자동 생성 함수들(`/api/hazards`·`/api/research`)이 쓴다.
+/** 로그인한 계정 중 이 역할만 통과시킨다 — AI 함수 전부가 쓴다 (TD-14, 2026-12-17).
  *  돌려주는 값: { account } 또는 { done: Response } */
-export async function requireAdmin(sql, request, cors) {
+export async function requireRole(sql, request, cors, roles, who) {
   const account = await authed(sql, request);
   if (!account) return { done: fail(401, 'unauthorized', '다시 로그인해 주세요.', cors) };
-  if (account.role !== 'admin') return { done: fail(403, 'forbidden', '담당자 계정만 쓸 수 있습니다.', cors) };
+  if (roles.indexOf(account.role) === -1) return { done: fail(403, 'forbidden', who + ' 계정만 쓸 수 있습니다.', cors) };
   return { account };
+}
+
+/** 담당자(`admin`)만 — AI 교육 자동 생성 함수들(`/api/hazards`·`/api/research`·…) */
+export function requireAdmin(sql, request, cors) {
+  return requireRole(sql, request, cors, ['admin'], '담당자');
+}
+
+/** 운영자(`operator`)만 — 문구 번역·역번역·초안(`/api/translate`·`/api/backtranslate`).
+ *  부르는 화면이 운영자 기능9(library) 하나다 */
+export function requireOperator(sql, request, cors) {
+  return requireRole(sql, request, cors, ['operator'], '운영자');
 }
 
 /** 만료된 세션을 치운다. 로그인할 때 한 번씩 부른다 (따로 도는 것을 두지 않는다). */
