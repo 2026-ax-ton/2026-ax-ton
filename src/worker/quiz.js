@@ -186,6 +186,7 @@
       questions: questionsOf(course),
       index: 0,
       answers: [],
+      responses: [],
       locked: false,
       feedback: null
     };
@@ -258,10 +259,12 @@
   }
 
   /* 답이 정해졌다. 결과를 말하고 다음으로 갈 수 있게 한다 */
-  function answered(correct, consequenceText, consequenceKo) {
+  function answered(correct, consequenceText, consequenceKo, response) {
     if (run.locked) return;
     run.locked = true;
     run.answers[run.index] = correct ? 1 : 0;
+    /* 🆕 2026-12-07 실제로 고른 것 — 서버가 이것으로 다시 채점한다 (심층분석 T02, api/_grade.mjs) */
+    run.responses[run.index] = response || null;
     run.feedback = { correct: correct };
     showFeedback(correct, consequenceText, consequenceKo, true);
   }
@@ -386,7 +389,7 @@
       revealHotspot(figure, q, zones, zoneBtns, sel, marker, correct);
       var fb = feedbackOf(q, correct, 'quiz.rightSpot', 'quiz.wrongSpot');
       if (sel.zone && sel.zone.consequence && me.lang === 'ko') fb = { text: sel.zone.consequence, ko: sel.zone.consequence };
-      answered(correct, fb.text, fb.ko);
+      answered(correct, fb.text, fb.ko, { x: run.picked.x, y: run.picked.y });
     });
 
     body.appendChild(figure);
@@ -516,7 +519,7 @@
         figure.appendChild(ring);
       }
       var fb = feedbackOf(q, correct, 'quiz.rightSpot', 'quiz.wrongSpot');
-      answered(correct, fb.text, fb.ko);
+      answered(correct, fb.text, fb.ko, { x: sel.x, y: sel.y, view: sel.view });
     });
 
     body.appendChild(figure);
@@ -567,7 +570,7 @@
         });
         var results = tr(q, 'results') || [];
         var fb = feedbackOf(q, correct);
-        answered(correct, results[i] || fb.text, results[i] ? q.results[i] : fb.ko);
+        answered(correct, results[i] || fb.text, results[i] ? q.results[i] : fb.ko, { pick: i });
       });
 
       li.appendChild(btn);
@@ -692,7 +695,9 @@
         btn.disabled = true;
       });
       var fb = feedbackOf(q, allRight);
-      answered(allRight, fb.text, fb.ko);
+      var chosen = {};
+      Object.keys(links).forEach(function (k) { chosen[k] = links[k]; });
+      answered(allRight, fb.text, fb.ko, { links: chosen });
     });
 
     var wrap = UI.el('div', 'big-actions');
@@ -730,6 +735,7 @@
         score: score,
         passed: passed,
         answers: run.answers.slice(),
+        responses: run.responses.slice(),
         at: new Date().toISOString(),
         attempt: attempt,
         firstPassed: firstPassed,

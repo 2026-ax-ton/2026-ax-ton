@@ -6,6 +6,10 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const { ok, eq, has, report } = require('./harness');
 const I = await import('../api/_images.mjs');
+/* 🆕 2026-12-18 (TD-15) 가짜 DNS — 이름별로 풀리는 주소를 정한다. 모르는 이름은 공개 IP */
+const DNS = { 'evil-rebind.example.com': ['127.0.0.1'], 'meta.example.com': ['169.254.169.254'], 'mixed.example.com': ['93.184.216.34', '10.0.0.5'], 'v6.example.com': ['fd00::1'], 'mapped.example.com': ['::ffff:192.168.0.1'], 'nxdomain.example.com': [] };
+const dnsAsked = [];
+I.setLookupForTest(async (h) => { dnsAsked.push(h); return (DNS[h] || ['93.184.216.34']).map((a) => ({ address: a, family: a.indexOf(':') !== -1 ? 6 : 4 })); });
 
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(12000, 7)]);
 const SVG = Buffer.concat([Buffer.from('<svg onload=alert(1)>'), Buffer.alloc(5000, 32)]);
@@ -134,5 +138,60 @@ ok('★★ 같은 그림을 이미 쓴 항목은 영상 썸네일로 대신한�
 const kinds = [1, 2, 3, 4, 5, 6, 7].map((n) => bimg('b' + n).kind).join();
 ok('★★ 합계 2.5MB 를 넘는 항목은 영상 썸네일로 (앞 항목은 페이지 그림)', /^page,page,page,page,page,(video,)*video$/.test(kinds) && big.images === many.items.length);
 ok('★ 합계(data URL 길이)가 상한 안이다', big.items.reduce((n, i) => n + (i.image ? i.image.data.length : 0), 0) <= I.IMAGES_TOTAL_BYTES * 1.34);
+
+/* ===================================================================
+   🆕 2026-12-18 외부 주소 열기 — 내부망으로 새지 않는다 (TD-15 · SEC-05)
+   =================================================================== */
+{
+  eq('safeUrl — 끝 점 localhost. 금지', I.safeUrl('http://localhost./'), false);
+  eq('safeUrl — 끝 점 붙인 공개 이름도 금지', I.safeUrl('https://kosha.or.kr./a'), false);
+  eq('safeUrl — 16진수 IP(0x7f000001) 금지', I.safeUrl('http://0x7f000001/'), false);
+  eq('safeUrl — 줄인 IP(127.1) 금지', I.safeUrl('http://127.1/'), false);
+  eq('safeUrl — IPv6 루프백 금지', I.safeUrl('http://[::1]/'), false);
+  eq('safeUrl — 기본 포트가 아니면 금지 (내부 서비스 찌르기)', I.safeUrl('http://example.com:6379/'), false);
+  eq('safeUrl — 아이디:비밀번호 넣은 주소 금지', I.safeUrl('https://user:pw@example.com/'), false);
+  eq('safeUrl — 기본 포트를 적은 것은 괜찮다', I.safeUrl('https://example.com:443/a'), true);
+
+  eq('blockedIp — 클라우드 메타데이터', I.blockedIp('169.254.169.254'), true);
+  eq('blockedIp — 사설 10/8', I.blockedIp('10.1.2.3'), true);
+  eq('blockedIp — CGNAT 100.64/10', I.blockedIp('100.100.1.1'), true);
+  eq('blockedIp — IPv6 ULA', I.blockedIp('fd12::1'), true);
+  eq('blockedIp — IPv4-mapped 사설', I.blockedIp('::ffff:192.168.1.1'), true);
+  eq('blockedIp — 공개 IP 는 통과', I.blockedIp('93.184.216.34'), false);
+  eq('blockedIp — 공개 IPv6 는 통과', I.blockedIp('2606:4700::1111'), false);
+
+  eq('★ publicHost — 루프백으로 풀리는 이름 거부', await I.publicHost('evil-rebind.example.com'), false);
+  eq('★ publicHost — 메타데이터로 풀리는 이름 거부', await I.publicHost('meta.example.com'), false);
+  eq('★ publicHost — 주소 중 하나라도 사설이면 거부', await I.publicHost('mixed.example.com'), false);
+  eq('publicHost — IPv6 ULA 거부', await I.publicHost('v6.example.com'), false);
+  eq('publicHost — IPv4-mapped 사설 거부', await I.publicHost('mapped.example.com'), false);
+  eq('publicHost — 못 풀리면 거부', await I.publicHost('nxdomain.example.com'), false);
+  eq('publicHost — 공개 IP 는 통과', await I.publicHost('kosha.or.kr'), true);
+
+  /* 실제 여는 길 — 내부로 풀리는 페이지·리다이렉트는 fetch 를 아예 부르지 않는다 */
+  const opened = [];
+  const spy = (url) => {
+    opened.push(String(url));
+    if (String(url) === 'https://redirector.example.com/r') return Promise.resolve(new Response('', { status: 302, headers: { location: 'https://meta.example.com/latest/meta-data/' } }));
+    return Promise.resolve(new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } }));
+  };
+  const one = (url) => ({ items: [{ id: 'x1', part: '램', sources: [{ title: 't', url, host: new URL(url).hostname, tier: 3 }] }] });
+  await I.attachImages(one('https://evil-rebind.example.com/page'), { fetchFn: spy, budgetMs: 3000 });
+  ok('★★ 루프백으로 풀리는 출처 페이지는 열지 않는다', opened.indexOf('https://evil-rebind.example.com/page') === -1, opened.join(' '));
+  await I.attachImages(one('https://redirector.example.com/r'), { fetchFn: spy, budgetMs: 3000 });
+  ok('리다이렉트 첫 주소는 연다', opened.indexOf('https://redirector.example.com/r') !== -1);
+  ok('★★ 메타데이터로 가는 리다이렉트는 따라가지 않는다', !opened.some((u) => u.indexOf('meta.example.com') !== -1), opened.join(' '));
+  ok('여는 순간 DNS 를 묻는다', dnsAsked.indexOf('redirector.example.com') !== -1);
+
+  /* 길이를 숨긴 큰 응답 — 다 받지 않고 상한에서 끊는다 */
+  let pulled = 0;
+  const endless = new ReadableStream({ pull(c) { pulled += 1; c.enqueue(new Uint8Array(64 * 1024)); } });
+  const big = await I.bytes(new Response(endless), 256 * 1024);
+  eq('★ 상한을 넘는 응답은 버린다', big, null);
+  ok('★ 끝없는 응답도 상한 근처에서 멈춘다', pulled < 10, String(pulled));
+  const small = await I.bytes(new Response(new Uint8Array(1000)), 256 * 1024);
+  eq('상한 안이면 그대로 받는다', small && small.length, 1000);
+  eq('content-length 가 상한보다 크면 읽지도 않는다', await I.bytes(new Response('x', { headers: { 'content-length': String(10 * 1024 * 1024) } }), 1024), null);
+}
 
 report('항목 참고 사진 — api/_images.mjs');

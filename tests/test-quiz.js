@@ -183,6 +183,20 @@ function openQuiz(opts) {
     JSON.stringify(row.quiz.asked), JSON.stringify(['q1', 'q2', 'q3']));
   eq('★ answers 와 asked 의 자리가 짝지어진다',
     (row.quiz.asked || []).length, row.quiz.answers.length);
+
+  /* 🆕 2026-12-07 ★ 실제로 고른 것을 남긴다 — 서버가 이것으로 다시 채점한다 (심층분석 T02, api/_grade.mjs) */
+  eq('★ responses 도 asked 와 자리가 짝지어진다', (row.quiz.responses || []).length, row.quiz.asked.length);
+  const course = t.win.Store.courses.load().find((c) => c.id === 'c-press');
+  const qOf = (id) => course.quiz.find((q) => q.id === id);
+  ok('★ 응답 모양이 문항 유형과 맞다 (hotspot {x,y} · choice {pick} · match {links})',
+    row.quiz.asked.every((id, i) => {
+      const q = qOf(id), r = row.quiz.responses[i];
+      if (!r) return false;
+      if (q.type === 'hotspot') return typeof r.x === 'number' && typeof r.y === 'number';
+      if (q.type === 'choice') return Number.isInteger(r.pick);
+      if (q.type === 'match') return r.links && Object.keys(r.links).length === q.pairs.length;
+      return true;
+    }), JSON.stringify(row.quiz.responses));
 }
 
 /* =================================================================
