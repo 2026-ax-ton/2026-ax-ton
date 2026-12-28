@@ -98,7 +98,32 @@ const docs = await docCourses();
 rows = await table();
 ok('★ docs 와 표가 같은 교육을 든다',
   docs.length === rows.length && docs.every((c) => JSON.stringify(rows.find((r) => r.id === c.id).body) === JSON.stringify(c)));
-ok('★ 이중 기록 단계 — 읽기는 아직 docs (store.mjs 가 courses 표를 select 하지 않는다)',
-  !/from courses/.test(require('fs').readFileSync(new URL('../api/store.mjs', import.meta.url), 'utf8')));
 
-report('교육 이중 기록 — docs ↔ courses 표 (D-063 · C2)');
+/* ⑥ 🆕 읽기 전환 (C2 3단계) — 교육은 표에서 읽고, 표가 docs 와 다르면 docs 를 돌려주고 로그에 센다 */
+async function get() {
+  const lines = []; console.log = (x) => lines.push(String(x));
+  const res = await store.handle(new Request('https://x/api/store?keys=courses', {
+    method: 'GET', headers: { origin: ORIGIN, authorization: 'Bearer t-admin' } }));
+  console.log = log;
+  const body = JSON.parse(await res.text());
+  return { status: res.status, list: body.courses.data, version: body.courses.version, fell: lines.filter((l) => l.indexOf('store/read-courses') !== -1) };
+}
+const docVer = (await sql`select version from docs where key = ${'courses'}`)[0].version;
+let g = await get();
+ok('★ 표와 docs 가 같으면 표에서 읽는다 (되돌림 로그 0)', g.status === 200 && g.fell.length === 0, g.fell.join(' | '));
+eq('★ 화면 순서 그대로 (position)', g.list.map((c) => c.id).join(','), docs.map((c) => c.id).join(','));
+eq('판은 아직 docs 행의 것 (기기의 「내가 본 판」이 안 바뀐다)', g.version, docVer);
+
+await sql`update courses set body = jsonb_set(body, '{title}', '"표만 틀림"') where id = ${'c-1'}`;
+g = await get();
+ok('★ 표 내용이 다르면 docs 를 돌려주고 로그에 센다', g.list.find((c) => c.id === 'c-1').title !== '표만 틀림' && g.fell.length === 1, g.fell.join(' | '));
+
+await sql`delete from courses where id = ${'c-2'}`;
+g = await get();
+ok('★ 표에 빠진 행이 있으면 docs (count)', g.list.length === 2 && /count 1\/2/.test(g.fell.join('')), g.fell.join(' | '));
+
+await sql`drop table courses`;
+g = await get();
+ok('★ 표가 없어도(운영 백필 전 배포) 200 · docs 그대로', g.status === 200 && g.list.length === 2 && /table_error/.test(g.fell.join('')), g.fell.join(' | '));
+
+report('교육 이중 기록·읽기 전환 — docs ↔ courses 표 (D-063 · C2)');

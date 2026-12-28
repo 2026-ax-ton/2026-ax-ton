@@ -40,3 +40,24 @@ export async function mirrorCourses(sql, workplaceId, list) {
   }
   return written;
 }
+
+/* 🆕 2026-12-28 읽기 전환 (C2 3단계) — 교육은 courses 표에서 읽는다.
+   ★ 지켜보는 기간(D-063 「한 주」)에는 docs 도 아직 쓰고 있으므로 둘을 견준다.
+     표가 docs 와 다르면(빠진 행 · 내용이 다름 · 표가 없음) **docs 를 돌려주고** 로그에 센다 —
+     화면은 틀린 교육을 보지 않고, 로그 `store/read-courses` 가 0 이면 docs 쓰기를 멈춰도 된다.
+   돌려주는 값: { list, from: 'table' | 'docs', why } */
+export async function readCourses(sql, workplaceId, docsList) {
+  const want = Array.isArray(docsList) ? docsList : [];
+  let rows;
+  try {
+    rows = await sql`select id, body from courses where workplace_id = ${workplaceId} order by position, id`;
+  } catch (err) {
+    return { list: want, from: 'docs', why: 'table_error' };
+  }
+  const list = (rows || []).map((r) => (typeof r.body === 'string' ? JSON.parse(r.body) : r.body));
+  if (list.length !== want.length) return { list: want, from: 'docs', why: 'count ' + list.length + '/' + want.length };
+  for (let i = 0; i < want.length; i++) {
+    if (JSON.stringify(list[i]) !== JSON.stringify(want[i])) return { list: want, from: 'docs', why: 'differs ' + i };
+  }
+  return { list, from: 'table', why: '' };
+}

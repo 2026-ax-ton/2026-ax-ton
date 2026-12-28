@@ -54,6 +54,10 @@ export function makeDb() {
       else data.library.push({ id, data: parsed, version: 1 });
       return Promise.resolve([{ version: data.library.find((r) => r.id === id).version }]);
     }
+    if (q.startsWith('select id, body from courses where workplace_id =')) {
+      return Promise.resolve((data.courses || []).filter((r) => r.workplace_id === vals[0])
+        .sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1)).map((r) => ({ id: r.id, body: r.body })));
+    }
     if (q.startsWith('insert into courses')) {
       /* 🆕 C2 이중 기록 (D-063) — data.coursesFail 이면 던진다 (저장은 그대로여야 한다) */
       if (data.coursesFail) return Promise.reject(new Error('courses down'));

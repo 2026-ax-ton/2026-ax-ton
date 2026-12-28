@@ -23,7 +23,7 @@ import { mergeList, canReplaceDoc, LIST_KEYS, DOC_KEYS } from './_merge.mjs';
 import { firstCourseProblem, firstApprovalProblem, stampApproval } from './_courses.mjs';
 import { gradeIncoming } from './_grade.mjs';
 import { phraseEvents, issueEvents, writeAudit } from './_audit.mjs';
-import { mirrorCourses } from './_tables.mjs';
+import { mirrorCourses, readCourses } from './_tables.mjs';
 
 export const config = { maxDuration: 30 };
 
@@ -81,6 +81,12 @@ async function pull(sql, account, keys, cors) {
       if (mine.indexOf(r.key) === -1) return;
       out[r.key] = { data: readFilter(r.key, account, r.data), version: r.version };
     });
+    /* 🆕 2026-12-28 교육은 courses 표에서 읽는다 — 다르면 docs 그대로 + 로그 (C06 D-063 · C2 3단계). 판은 아직 docs 행의 것 */
+    if (out.courses) {
+      const r = await readCourses(sql, account.workplace_id, out.courses.data);
+      if (r.from === 'docs') log({ route: 'store/read-courses', key: 'courses', status: 200, err: r.why });
+      out.courses.data = readFilter('courses', account, r.list);
+    }
   }
 
   if (shared.length) {
