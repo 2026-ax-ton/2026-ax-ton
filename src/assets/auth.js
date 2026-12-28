@@ -421,6 +421,8 @@ var Auth = (function () {
       return;
     }
     if (Store.sync && Store.sync.setOwner) Store.sync.setOwner(user.userId);
+    /* 🆕 2026-12-28 이 사람이 전에 못 보내고 떼어 둔 것이 있으면 되살려 보낸다 (TD-24) */
+    if (Store.sync && Store.sync.unpark) Store.sync.unpark(user.userId);
     done({ ok: true, account: user, landing: landingFor(user.role), joinCode: r.data.joinCode });
   }
 

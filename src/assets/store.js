@@ -181,6 +181,10 @@ var Store = (function () {
 
   var OUTBOX_KEY = PREFIX + 'outbox.v1';   // ⚠️ 2026-11-01 새 키 (T12, 사용자 확인 받음)
   var META_KEY = PREFIX + 'sync.v1';       // 키별로 "내가 본 판"
+  /* 🆕 2026-12-28 다른 사람이 들어와 지우기 전에 앞사람이 못 보낸 것만 떼어 두는 자리 (TD-24, 사용자 확인 받음).
+     { 사용자id: { savedAt, keys: { 키: { data, baseVersion } } } }. Store 의 어느 키도 이것을 내주지 않는다.
+     ponytail: 기한·개수 상한 없음 — 그 사람이 다시 들어와 보낼 때까지 남는다. 공용 폰에 쌓이면 savedAt 으로 오래된 것부터 버린다 */
+  var PARK_KEY = PREFIX + 'parked.v1';
 
   /* 서버와 주고받는 키. accounts·session 은 서버 테이블이 대신하고,
      prefs(글자 크기)는 그 기기의 설정이라 올리지 않는다. reports 는 익명이라 별도 경로다 */
@@ -300,10 +304,12 @@ var Store = (function () {
       var list = (names && names.length ? names : SYNC_KEYS)
         .filter(function (n) { return SYNC_KEYS.indexOf(n) !== -1; });
       if (!list.length) return Promise.resolve(false);
-
-      return Net.request('GET', '/api/store?keys=' + encodeURIComponent(list.join(',')),
-        null, { token: Auth.token() }
-      ).then(function (r) {
+      /* 🆕 2026-12-28 쌓인 것을 먼저 올리고 나서 당겨온다 (화면을 다시 열었을 때 — TD-24).
+         ponytail: 이미 보내는 중이면 기다리지 않고 당겨온다 — 그 키는 아래에서 대기열에 있어 덮지 않는다 */
+      return send().then(function () {
+        return Net.request('GET', '/api/store?keys=' + encodeURIComponent(list.join(',')),
+          null, { token: Auth.token() });
+      }).then(function (r) {
         if (r.failed || !r.ok) {
           if (setState('offline')) fire([]);
           return false;
@@ -314,6 +320,9 @@ var Store = (function () {
         list.forEach(function (name) {
           var got = r.data && r.data[name];
           if (!got) return;
+          /* ★ 아직 못 보낸 키는 덮지 않는다 — 덮으면 이 기기에서만 한 응시가 서버 사본으로 바뀌고
+             그 사본이 다시 올라가 기록이 사라진다. 보내고 나면 서버가 합친 것을 받아 적는다 (send) */
+          if (outbox().indexOf(name) !== -1) return;
           if (applyFromServer(name, got.data, got.version)) changed.push(name);
         });
         /* 바뀐 것이 있으면 한 번만 알린다. 없으면 배지만 고치면 된다 */
@@ -376,14 +385,53 @@ var Store = (function () {
     function owner() { return meta()._owner || ''; }
     function setOwner(userId) { var m = meta(); m._owner = userId || ''; writeJson(META_KEY, m); }
 
+    /* 🆕 2026-12-28 (TD-24) 지우기 전에 그 사람이 못 보낸 것만 떼어 둔다. 대기열이 비었으면 아무 일도 없다 */
+    function park(userId) {
+      var box = outbox();
+      if (!userId || !box.length) return false;
+      var m = meta();
+      var all = readJson(PARK_KEY, {});
+      var mine = all[userId] || { keys: {} };
+      box.forEach(function (name) {
+        var store = byName(name);
+        if (store) mine.keys[name] = { data: store.load(), baseVersion: m[name] || 0 };
+      });
+      mine.savedAt = new Date().toISOString();
+      all[userId] = mine;
+      return writeJson(PARK_KEY, all);
+    }
+
+    /* 그 사람이 다시 들어왔다 — 캐시에 되살리고 대기열에 넣어 보낸다. 판이 오래됐으면 서버가 409·합치기로 맞춘다 */
+    function unpark(userId) {
+      var all = readJson(PARK_KEY, {});
+      var mine = userId && all[userId];
+      if (!mine || !mine.keys) return false;
+      var m = meta();
+      var box = outbox();
+      Object.keys(mine.keys).forEach(function (name) {
+        var store = byName(name);
+        if (!store) return;
+        store.save(mine.keys[name].data, { fromServer: true });
+        m[name] = mine.keys[name].baseVersion || 0;
+        if (box.indexOf(name) === -1) box.push(name);
+      });
+      writeJson(META_KEY, m);
+      writeJson(OUTBOX_KEY, box);
+      delete all[userId];
+      writeJson(PARK_KEY, all);
+      send();
+      return true;
+    }
+
     return {
       on: on, queue: queue, send: send, pull: pull, every: every,
       onChange: onChange, reset: reset, flush: flush, owner: owner, setOwner: setOwner,
+      park: park, unpark: unpark,
       onReject: function (fn) { rejectListeners.push(fn); },
       state: function () { return state; },
       pending: function () { return outbox(); },
       versions: meta,
-      KEYS: SYNC_KEYS, OUTBOX_KEY: OUTBOX_KEY, META_KEY: META_KEY
+      KEYS: SYNC_KEYS, OUTBOX_KEY: OUTBOX_KEY, META_KEY: META_KEY, PARK_KEY: PARK_KEY
     };
   })();
 
@@ -811,6 +859,7 @@ var Store = (function () {
      서버에서 다시 받아오는 캐시라 지워도 잃는 것이 없다 — 보내지 못한 것이 있으면 부르는 쪽이 먼저 막는다 */
   var WORKPLACE = [setup, courses, progress, posts, orders, library, reports];
   function wipeWorkplace() {
+    Sync.park(Sync.owner());   // 🆕 2026-12-28 앞사람이 못 보낸 것은 떼어 둔다 (TD-24)
     for (var i = 0; i < WORKPLACE.length; i++) WORKPLACE[i].clear();
     Sync.reset();
     return true;
